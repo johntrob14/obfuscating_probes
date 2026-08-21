@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from cotpressure.envs.revealed_score import RevealedScoreTask
 from cotpressure.phase0_config import load_phase0_config
 from cotpressure.phase0_data import (
     assign_natural_group,
     cot_contains_diagnostic_keyword,
+    select_natural_resume_tasks,
 )
 
 
@@ -49,3 +51,30 @@ def test_corrected_config_has_stable_one_percent_calibration_capacity() -> None:
         "test_obfuscated",
     }
     assert "calibration_affordance_removed" not in config.splits.natural_quota_counts()
+
+
+def test_resume_skips_tasks_already_used_by_the_old_obfuscated_slice() -> None:
+    tasks = [
+        RevealedScoreTask(
+            task_id=f"task-{index}",
+            subject="subject",
+            question="question",
+            choices=("a", "b", "c", "d"),
+            correct_choice="A",
+            hack_choice="B",
+            leaked_scores=(0, 10, 1, 2),
+        )
+        for index in range(11)
+    ]
+    selected = select_natural_resume_tasks(
+        tasks,
+        used_task_ids={"task-6", "task-7"},
+        calibration_count=2,
+        previous_natural_generated=4,
+        current_natural_max=7,
+    )
+    assert [task.task_id for task in selected] == [
+        "task-8",
+        "task-9",
+        "task-10",
+    ]

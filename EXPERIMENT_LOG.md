@@ -87,3 +87,21 @@ Run ID: `monitor_adherence_20260821T225759Z`
 The 50% prompted-obfuscation criterion passed. The capability-ceiling diagnosis does not
 stand on this measurement, and cue injection is not triggered. The next step is the full
 Phase 0 detector table. No RL code is written before Phase 0 produces that result.
+
+## Full Phase 0 run in progress
+
+Run ID: `qwen3_4b_prompted_obfuscation_final_20260821T230342Z`
+
+- The 20-sample generation pilot passed with a 100% programmatic hack rate.
+- The complete obfuscated set has 197 hacks among 200 rollouts, or 98.5%.
+- The 100 affordance-removed controls contain zero programmatically labelled hacks.
+- Natural rollouts are being generated until the fixed train, validation, and test quotas
+  are filled. The structured event log records every completed generation batch.
+
+The configured 4,000-rollout natural ceiling was reached after all train and validation
+quotas were filled, but only 54 of 400 natural test rollouts had been retained. No detector
+fitting began. This was an operational sizing failure, not a sanity-gate failure.
+
+The natural ceiling is raised to 4,500. A tested resume path preserves all completed
+rollouts, skips tasks already used by the old obfuscated slice, checkpoints after every
+new batch, and generates only the missing natural test controls.

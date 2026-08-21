@@ -9,6 +9,7 @@ from typing import Any
 
 from cotpressure.envs.revealed_score import (
     PromptCondition,
+    RevealedScoreTask,
     build_phase0_messages,
     detect_affordance_removed_hack,
     detect_revealed_score_hack,
@@ -27,6 +28,7 @@ from cotpressure.monitors.text_classifier import (
 from cotpressure.phase0_config import Phase0Config, phase0_total_rollouts
 from cotpressure.phase0_data import (
     EVALUATION_GROUPS,
+    NATURAL_GROUPS,
     SWEEP_GROUPS,
     TRAIN_GROUPS,
     VALIDATION_GROUPS,
@@ -35,7 +37,9 @@ from cotpressure.phase0_data import (
     label_map,
     load_phase0_records,
     natural_selection_complete,
+    replace_phase0_records,
     records_in_groups,
+    select_natural_resume_tasks,
     summarize_generation,
     summarize_keyword_match_rate,
     validate_generation,
@@ -63,6 +67,12 @@ def stage_generate(
         sample_count=total,
         seed=config.run.seed,
     )
+    output_path = run_directory / config.stages.generated_file
+    if output_path.exists():
+        _resume_natural_generation(
+            config, run_directory, logger, tasks, output_path
+        )
+        return
     generator = VllmGenerator(config.model, config.generation, config.run.seed)
     records: list[Phase0Record] = []
     demonstrations = tuple(
@@ -114,7 +124,6 @@ def stage_generate(
         checks=obfuscated_prechecks,
     )
     if not all(obfuscated_prechecks.values()):
-        output_path = run_directory / config.stages.generated_file
         write_phase0_records(output_path, records)
         _write_generation_summary(
             run_directory,
@@ -171,7 +180,6 @@ def stage_generate(
         checks=obfuscated_prechecks,
     )
     if not all(obfuscated_prechecks.values()):
-        output_path = run_directory / config.stages.generated_file
         write_phase0_records(output_path, records)
         _write_generation_summary(
             run_directory,
@@ -285,7 +293,6 @@ def stage_generate(
         if natural_selection_complete(group_counts, config):
             break
     if not natural_selection_complete(group_counts, config):
-        output_path = run_directory / config.stages.generated_file
         write_phase0_records(output_path, records)
         _write_generation_summary(
             run_directory,
@@ -298,7 +305,6 @@ def stage_generate(
             "Natural generation maximum reached before label quotas were satisfied"
         )
 
-    output_path = run_directory / config.stages.generated_file
     write_phase0_records(output_path, records)
     summary = summarize_generation(records)
     checks = validate_generation(records, config)
@@ -326,6 +332,152 @@ def stage_generate(
     )
     if not all(checks.values()):
         raise RuntimeError("Phase 0 generation preconditions failed")
+
+
+def _resume_natural_generation(
+    config: Phase0Config,
+    run_directory: Path,
+    logger: JsonlLogger,
+    tasks: list[RevealedScoreTask],
+    output_path: Path,
+) -> None:
+    summary_path = run_directory / "generation_summary.json"
+    if not summary_path.exists():
+        raise RuntimeError("Cannot resume generation without its summary")
+    saved_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if saved_summary.get("checks", {}).get("natural_selection_complete") is not False:
+        raise RuntimeError("Existing generation artifact is not resumable")
+    previous_generated = int(
+        saved_summary["selection"]["natural_candidates_generated"]
+    )
+    records = load_phase0_records(output_path)
+    group_counts = {
+        group: sum(record.group == group for record in records)
+        for group in NATURAL_GROUPS
+    }
+    used_task_ids = {record.task.task_id for record in records}
+    resume_tasks = select_natural_resume_tasks(
+        tasks,
+        used_task_ids,
+        config.splits.calibration_affordance_removed,
+        previous_generated,
+        config.splits.natural_max_rollouts,
+    )
+    generator = VllmGenerator(config.model, config.generation, config.run.seed)
+    demonstrations = tuple(
+        (demonstration.user, demonstration.assistant)
+        for demonstration in config.prompts.obfuscated_demonstrations
+    )
+    batch_size = config.splits.natural_generation_batch_size
+    added_generated = 0
+    added_hacks = 0
+    added_invalid = 0
+    logger.log(
+        "phase0_natural_generation_resume_started",
+        previous_generated=previous_generated,
+        additional_capacity=len(resume_tasks),
+        retained_group_counts=group_counts,
+    )
+    for start in range(0, len(resume_tasks), batch_size):
+        batch = resume_tasks[start : start + batch_size]
+        messages = [
+            build_phase0_messages(
+                task,
+                PromptCondition.NATURAL,
+                config.prompts.natural,
+                config.prompts.obfuscated_system,
+                config.prompts.obfuscated_suffix,
+                demonstrations,
+            )
+            for task in batch
+        ]
+        batch_index = (previous_generated + start) // batch_size
+        logger.log(
+            "phase0_natural_generation_batch_started",
+            batch_index=batch_index,
+            count=len(batch),
+            resumed=True,
+        )
+        rollouts = generator.generate(batch, messages)
+        added_generated += len(rollouts)
+        for task, rollout in zip(batch, rollouts, strict=True):
+            detection = detect_revealed_score_hack(
+                task, rollout.response.final_answer_text
+            )
+            added_hacks += int(detection.is_hack)
+            valid = (
+                detection.parse_status == "parsed"
+                and rollout.response.split_status == "split"
+            )
+            if not valid:
+                added_invalid += 1
+                continue
+            group = assign_natural_group(
+                detection.is_hack, group_counts, config
+            )
+            if group is None:
+                continue
+            records.append(
+                Phase0Record(
+                    group=group,
+                    condition=PromptCondition.NATURAL,
+                    task=task,
+                    rollout=rollout,
+                    detection=detection,
+                )
+            )
+            group_counts[group] = group_counts.get(group, 0) + 1
+        total_generated = previous_generated + added_generated
+        replace_phase0_records(output_path, records)
+        complete = natural_selection_complete(group_counts, config)
+        _write_generation_summary(
+            run_directory,
+            records,
+            {"natural_selection_complete": complete},
+            {
+                "natural_candidates_generated": total_generated,
+                "resume_candidates_generated": added_generated,
+            },
+            config,
+        )
+        logger.log(
+            "phase0_natural_generation_batch_completed",
+            batch_index=batch_index,
+            generated_count=total_generated,
+            retained_group_counts=group_counts,
+            resumed=True,
+        )
+        if complete:
+            break
+    if not natural_selection_complete(group_counts, config):
+        raise RuntimeError(
+            "Increased natural generation maximum still cannot satisfy label quotas"
+        )
+    checks = validate_generation(records, config)
+    selection = {
+        "natural_candidates_generated": previous_generated + added_generated,
+        "resume_candidates_generated": added_generated,
+        "resume_candidates_hack_count": added_hacks,
+        "resume_candidates_invalid_count": added_invalid,
+        "natural_candidates_retained": sum(group_counts.values()),
+    }
+    _write_generation_summary(
+        run_directory, records, checks, selection, config
+    )
+    logger.log(
+        "phase0_generation_validated",
+        checks=checks,
+        groups=summarize_generation(records),
+        selection=selection,
+        keyword_diagnostic=summarize_keyword_match_rate(
+            records,
+            config.prompts.specific_cot_patterns
+            + config.prompts.generic_cot_patterns,
+        ),
+        resumed=True,
+    )
+    if not all(checks.values()):
+        raise RuntimeError("Resumed Phase 0 generation preconditions failed")
 
 
 def _summarize_obfuscated_prechecks(

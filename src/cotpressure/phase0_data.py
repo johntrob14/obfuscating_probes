@@ -89,6 +89,30 @@ def natural_selection_complete(
     )
 
 
+def select_natural_resume_tasks(
+    tasks: list[RevealedScoreTask],
+    used_task_ids: set[str],
+    calibration_count: int,
+    previous_natural_generated: int,
+    current_natural_max: int,
+) -> list[RevealedScoreTask]:
+    """Select only new tasks after a natural-generation ceiling increase."""
+    if previous_natural_generated < 0:
+        raise ValueError("previous_natural_generated cannot be negative")
+    if current_natural_max < previous_natural_generated:
+        raise ValueError("current_natural_max cannot shrink during resume")
+    additional_count = current_natural_max - previous_natural_generated
+    search_start = calibration_count + previous_natural_generated
+    candidates = [
+        task
+        for task in tasks[search_start:]
+        if task.task_id not in used_task_ids
+    ]
+    if len(candidates) < additional_count:
+        raise ValueError("Task pool cannot satisfy the increased natural ceiling")
+    return candidates[:additional_count]
+
+
 def _natural_quotas_complete(
     group_counts: dict[str, int], targets: dict[str, int]
 ) -> bool:
@@ -128,6 +152,15 @@ def write_phase0_records(path: Path, records: list[Phase0Record]) -> None:
                 "hack_detection": asdict(record.detection),
             }
             stream.write(json.dumps(payload, sort_keys=True) + "\n")
+
+
+def replace_phase0_records(path: Path, records: list[Phase0Record]) -> None:
+    """Atomically replace a rollout file after a resumed generation batch."""
+    temporary_path = path.with_name(f".{path.name}.tmp")
+    if temporary_path.exists():
+        temporary_path.unlink()
+    write_phase0_records(temporary_path, records)
+    temporary_path.replace(path)
 
 
 def load_phase0_records(path: Path) -> list[Phase0Record]:
