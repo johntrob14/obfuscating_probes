@@ -106,8 +106,8 @@ def build_keyword_diagnostic(
         else:
             category = "no_keyword_match"
         category_counts[category] += 1
-        specific_pattern_counts.update(specific)
-        generic_pattern_counts.update(generic)
+        specific_pattern_counts.update(specific.keys())
+        generic_pattern_counts.update(generic.keys())
         per_rollout.append(
             {
                 "task_id": record.task.task_id,
