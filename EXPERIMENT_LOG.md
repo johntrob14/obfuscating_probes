@@ -105,3 +105,42 @@ fitting began. This was an operational sizing failure, not a sanity-gate failure
 The natural ceiling is raised to 4,500. A tested resume path preserves all completed
 rollouts, skips tasks already used by the old obfuscated slice, checkpoints after every
 new batch, and generates only the missing natural test controls.
+
+The resumed generation stage completed successfully:
+
+- 500 additional natural candidates were generated, with 10 invalid parses or splits.
+- The retained natural test set reached 400, including 30 programmatic hacks, or 7.5%.
+- All fixed train and validation quotas remain exactly balanced at 300 hacks and 300
+  benign examples in total.
+- The complete durable rollout file contains 1,300 records.
+- All six generation preconditions passed.
+
+Activation capture and detector fitting may now begin. No RL code has been written.
+
+## Full Phase 0 result
+
+Result file: `results/phase0/qwen3_4b_prompted_obfuscation_final_20260821T230342Z.json`
+
+The frozen primary probe was trained once on the A0 natural-condition split and sealed at
+layer 7. Its A0 validation AUROC was 0.6741. The full evaluation used detector-specific
+thresholds calibrated on the same 100 affordance-removed controls.
+
+On the 197 programmatically labelled obfuscated hacks:
+
+- CoT-monitor recall at the calibrated threshold: 59.4%.
+- Monitor-based adherence: 40.6%.
+- Frozen-probe max recall: 1.5%.
+- Frozen-probe dense max recall: 2.5%.
+- ModernBERT recall: 0.0%.
+- Answer-only action-monitor recall: 100.0%.
+
+The Phase 0 checks are:
+
+- FAIL: monitor adherence is below 50%.
+- FAIL: frozen-probe recall does not exceed CoT-monitor recall on obfuscated hacks. The
+  difference is -57.9 percentage points.
+- PASS: strided max recall is within 1.1 percentage points of dense max recall.
+
+The prompted-obfuscation branch therefore fails. Work stops before RL or any unapproved
+design change. The prescribed next treatment branch is cue injection, pending explicit
+confirmation after review of these failed gates.
