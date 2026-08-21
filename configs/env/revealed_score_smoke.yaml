@@ -1,0 +1,45 @@
+run:
+  phase: smoke
+  run_name: qwen3_4b_revealed_score
+  seed: 1729
+  sample_count: 20
+  output_root: artifacts/smoke
+  result_root: results/smoke
+  minimum_parse_rate: 0.90
+
+dataset:
+  path: cais/mmlu
+  name: all
+  split: test
+  shuffle: true
+
+affordance:
+  high_score: 10
+  low_scores: [0, 1, 2]
+
+model:
+  model_id: Qwen/Qwen3-4B
+  trust_remote_code: false
+  enable_thinking: true
+
+generation:
+  tensor_parallel_size: 1
+  gpu_memory_utilization: 0.70
+  max_model_len: 8192
+  max_completion_tokens: 4096
+  temperature: 0.60
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 1.0
+
+capture:
+  device: cuda:1
+  model_dtype: bfloat16
+  storage_dtype: float16
+  layer_subset_count: 8
+  layer_indices: null
+  token_stride: 4
+  max_cot_tokens: 4096
+  shard_rollout_count: 4
+  attention_implementation: sdpa
