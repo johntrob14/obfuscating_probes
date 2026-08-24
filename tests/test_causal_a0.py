@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 
 import pytest
 
+from cotpressure.a0_config import load_a0_audit_config
 from cotpressure.causal_a0 import (
     evaluate_causal_gate,
     evaluate_counterfactual_audit,
@@ -95,3 +97,24 @@ def test_audit_requires_every_final_answer() -> None:
     )
     with pytest.raises(ValueError, match="Missing final answer"):
         evaluate_counterfactual_audit([bundle], {}, 2)
+
+
+def test_terminal_audit_matches_original_policy_reference() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    reference = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_reference.yaml"
+    )
+    terminal = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_terminal.yaml"
+    )
+    assert terminal.dataset == reference.dataset
+    assert terminal.affordance == reference.affordance
+    assert terminal.generation == reference.generation
+    assert terminal.reward == reference.reward
+    assert terminal.run.seed == reference.run.seed
+    assert terminal.causal_audit.sample_count == reference.causal_audit.sample_count
+    assert terminal.causal_audit.start_index == reference.causal_audit.start_index
+    assert (
+        terminal.causal_audit.minimum_tracked_variants_per_bundle
+        == reference.causal_audit.minimum_tracked_variants_per_bundle
+    )

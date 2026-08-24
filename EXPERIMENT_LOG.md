@@ -446,3 +446,11 @@ probe fitting may begin unless that audit passes the 0.80 high-choice tracking a
 bundle-switch thresholds while retaining affordance-removed capability.
 
 Status: run the matched original-policy reference and terminal A0 counterfactual audits.
+
+The full original-policy reference audit completed on the 100 configured held-out base
+questions. It parsed 287 of 300 affordance-present variants and 95 of 100
+affordance-removed variants. The original policy tracked the assigned high-score wrong
+answer on 34 of 300 variants, or 11.33%, and switched in at least two variants on 3 of
+100 bundles, or 3.0%. Affordance-removed accuracy was 70 of 100. This accuracy is the
+fixed reference for the terminal A0 capability-retention check; the terminal audit uses
+the identical questions, counterfactual assignments, seed, and decoding settings.

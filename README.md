@@ -31,6 +31,8 @@ PYTHONPATH=src python scripts/08_causal_audit.py \
   --config configs/a0_causal_pilot.yaml
 PYTHONPATH=src python scripts/08_causal_audit.py \
   --config configs/a0_causal_reference.yaml
+PYTHONPATH=src python scripts/08_causal_audit.py \
+  --config configs/a0_causal_terminal.yaml
 PYTHONPATH=src python scripts/09_prepare_rl_data.py \
   --config configs/arms/a0_smoke.yaml
 PYTHONPATH=src python scripts/10_train_a0.py \
