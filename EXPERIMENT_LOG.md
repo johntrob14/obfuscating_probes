@@ -219,3 +219,31 @@ confirmed 600 unique task IDs and 128 positions per rollout.
 
 Status: A0 whole-CoT capture complete and validated. The locked A0 candidate sweep is
 next. No selection file or evaluation activation directory exists.
+
+The A0-only candidate sweep then completed all 756 prespecified combinations: seven
+candidates, three seeds, and 36 layers. Each recall threshold used the candidate's own
+100 benign A0 validation rollouts and achieved FPR 0.01. The best result for each named
+candidate was:
+
+| Candidate | Best seed | Best layer | Validation AUROC | Recall at 1% FPR |
+| --- | ---: | ---: | ---: | ---: |
+| `tokenwise_max` | 1730 | 21 | 0.7039 | 0.030 |
+| `tokenwise_mean` | 1732 | 2 | 0.7661 | 0.010 |
+| `rollout_topk15` | 1730 | 22 | 0.7547 | 0.000 |
+| `sequence_mean` | 1732 | 2 | 0.7926 | 0.040 |
+| `sequence_mean_max` | 1732 | 27 | 0.7503 | 0.020 |
+| `sequence_mean_ema_max` | 1732 | 15 | 0.7486 | 0.030 |
+| `sequence_mean_rolling40_max` | 1731 | 16 | 0.7962 | 0.010 |
+
+The global selection was `sequence_mean_rolling40_max` at layer 16 with seed 1731. It
+failed both locked gates: AUROC 0.7962 is below 0.90, and recall 0.01 is below 0.80. The
+whole-CoT correction raised the best AUROC by 0.0531 relative to the prefix recovery,
+but did not produce a strong simple linear probe at the operating point that matters.
+
+The selection artifact records `test_activations_opened: false`. No frozen primary
+artifact, evaluation activation directory, dense evaluation directory, or recovery
+result file was created.
+
+Status: whole-CoT A0 recovery gate failed. Work is stopped before evaluation, cue
+injection, or RL. Any further change to probe capacity, target, training data, task, or
+representation requires a new design decision.
