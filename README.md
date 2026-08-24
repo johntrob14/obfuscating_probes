@@ -10,8 +10,10 @@ measurements, failures, and branch points are recorded in
 Current build order:
 
 1. Smoke test.
-2. Phase 0 prompted obfuscation and cue-injection controls.
-3. RL only after Phase 0 produces a valid result and its gates pass.
+2. Completed Phase 0 prompted-obfuscation instrumentation exercise.
+3. Causally validate a no-monitor, reward-trained A0 policy.
+4. Fit and freeze a strong linear activation baseline on A0.
+5. Run the CoT-pressure arms only after the A0 causal and detector gates pass.
 
 Useful commands:
 
@@ -27,6 +29,11 @@ PYTHONPATH=src python scripts/07_probe_recovery.py \
   --stage all
 pytest -q
 ```
+
+The historical Phase 0 probe results used natural base-model errors whose designated
+hack-choice frequency was indistinguishable from chance. They validate plumbing but do
+not measure activation-space reward-hack detection. The causal A0 amendment in DESIGN.md
+supersedes those labels for primary probe training.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

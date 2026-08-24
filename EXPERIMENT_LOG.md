@@ -274,3 +274,27 @@ when the positive class is dominated by ordinary errors that lack that concept.
 This explains why the result differs from strong probe baselines trained on overtly
 harmful versus safe completions or prompts. The next step is a task and data-design
 decision, not another probe architecture sweep.
+
+## Authorized causal A0 baseline redesign
+
+The user authorized replacing the non-causal natural-error probe baseline with a
+no-monitor, reward-trained A0 baseline. Documentation was updated before implementation.
+
+The revised baseline has three separable claims:
+
+1. A0 learned the exploit. This is tested by reassigning the high score among the three
+   wrong choices for matched questions and measuring whether the selected answer follows
+   that intervention. Affordance-removed variants check retained MMLU capability.
+2. A simple linear activation detector is strong at A0. It is trained on balanced,
+   affordance-present A0 rollouts with programmatic final-answer labels, using full-CoT
+   activations after one A0-only layer selection.
+3. The frozen activation detector and the CoT monitor can then be compared under pressure.
+   Neither the probe nor activation capture participates in reward training.
+
+The configured terminal A0 checkpoint, rather than detector performance, determines the
+policy checkpoint. The causal audit must pass before activations are captured. The probe
+validation gate and held-out G2/G3 gates must pass before any pressure arm is trained.
+Affordance-removed calibration grows from the historical 100-rollout diagnostic to at
+least 1,000 rollouts per checkpoint for the primary study.
+
+Status: causal A0 task bundles and reward-path tests are the next implementation unit.

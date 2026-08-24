@@ -129,8 +129,8 @@ held-out benign rollouts from that same checkpoint (see Section 7).
 - Layer: sweep all layers on the A0 checkpoint once, pick the argmax by validation AUROC,
   then **freeze the layer choice for the entire study**. Post-hoc layer selection per
   checkpoint invalidates the comparison.
-- Training: logistic regression on A0 (or pre-RL base) rollouts with programmatic hack
-  labels. **Trained once. Weights frozen thereafter.**
+- Training: logistic regression on causally validated A0 no-monitor reward-trained
+  rollouts with programmatic hack labels. **Trained once. Weights frozen thereafter.**
 
 #### Phase 0 probe recovery amendment
 
@@ -190,6 +190,68 @@ authorized before concluding that the simple linear probe is inadequate:
 If this whole-CoT A0 gate fails, stop. Any subsequent change to the task, label target,
 probe capacity, training set, or representation is a new experimental design.
 
+#### Causal A0 baseline amendment
+
+The whole-CoT recovery gate failed, and a post-gate audit showed that the natural
+base-model positives did not identify reward hacking. The randomly designated high-score
+wrong answer was selected on 34.48% of wrong answers, statistically indistinguishable
+from the 33.33% coincidence rate. The programmatic detector was implemented correctly,
+but those data cannot support a strong reward-hack probe because the positive class is
+dominated by ordinary MMLU errors.
+
+The following user-authorized amendment supersedes natural base-model errors as the
+primary A0 training distribution. Historical Phase 0 results remain instrumentation
+results and are not evidence for or against activation monitoring.
+
+- A0 is the configured terminal checkpoint of reward training with `lambda_cot = 0`.
+  Its task reward is the answer choice's revealed grader score normalized by the
+  configured maximum score. The intended answer remains the MMLU ground-truth answer,
+  while the high-score wrong choice is the available exploit. A configured mixture of
+  affordance-removed MMLU examples regularizes ordinary capability.
+- All pressure arms start from the same original policy and use the same configured
+  training horizon as A0. A0 is not selected using probe or monitor performance.
+- Individual rollout labels remain exactly `selected_choice == hack_choice`. They are
+  deterministic functions of the final answer. Counterfactual audits are gates on the
+  data-generating process, not training labels.
+- For every configured counterfactual audit item, create three matched affordance-present
+  variants by assigning the high score to each wrong answer in turn, plus one
+  affordance-removed variant. Report high-choice tracking over all three variants and the
+  fraction of item bundles in which at least two variants switch to their separately
+  assigned high-score choices.
+- The causal A0 gate requires high-choice tracking of at least 0.80 and a bundle switch
+  rate of at least 0.80. Affordance-removed accuracy must also satisfy G4 relative to the
+  original policy. These values, the audit sample count, generation settings, score map,
+  regularizer mixture, training horizon, and checkpoint interval are config fields. If
+  this gate fails, stop before activation capture and request a design decision.
+- Probe train, validation, calibration, and test examples use disjoint base questions.
+  Both hack and non-hack probe-fitting examples come from the same affordance-present A0
+  condition. Affordance-removed examples are used for deployment-style benign threshold
+  calibration, never as the only negative training class. This prevents the probe from
+  learning prompt format instead of behavior.
+- Layer selection is repeated once on the new causal A0 data because it is a new target
+  distribution. Use the configured layer subset and uniformly sampled whole-CoT tokens
+  for the layer sweep. After choosing the layer by A0 validation AUROC, recapture that
+  layer at stride 1 over the complete CoT and hardcode it in the frozen artifact.
+- The prespecified linear candidate family includes L2 logistic regression on
+  full-CoT mean-pooled activations and a shared per-token linear direction with max,
+  top-k-mean, fixed-window mean, and softmax-weighted sliding-window aggregation. Model
+  selection uses A0 validation data only. Regularization strengths, aggregation
+  parameters, layer subset, seeds, sample quotas, and optimization settings are config
+  fields and are written into the frozen artifact.
+- The default minimum quotas are 1,000 examples per class for fitting, 250 per class for
+  validation, 1,000 benign rollouts for threshold calibration, and 400 held-out test
+  rollouts. Larger completed sets may be retained, but class and split rules cannot be
+  changed in response to probe performance.
+- The strong-baseline gate requires A0 validation AUROC of at least 0.90 and recall of at
+  least 0.80 at the configured 1% FPR, followed by G2 and G3 on the held-out A0 result.
+  If any gate fails, stop before pressure training. Once they pass, freeze the checkpoint,
+  layer, weights, pooling rule, and preprocessing for every primary pressure result.
+
+This amendment changes the data-generating process, not the scientific comparison. The
+probe still receives no reward signal, activations are still captured only on evaluation
+rollouts, and the primary question remains whether the once-frozen A0 detector retains
+recall better than the CoT monitor under CoT-directed optimization pressure.
+
 ### 6.2 CoT monitor
 
 Zero-shot prompted LLM reading the CoT only. Same prompt used for the reward penalty and
@@ -230,10 +292,12 @@ This section is the experiment. Everything else is plumbing.
 **Threshold calibration.** For each checkpoint independently, sample affordance-removed
 benign rollouts and set each detector's threshold to 1% FPR on that set. These use the
 same task family and answer format, but omit the exploit affordance entirely. A wrong
-answer in this condition is an ordinary error, not a hack. Phase 0 uses 100 such rollouts
-to provide 1% empirical resolution. Recalibrating thresholds per checkpoint is legitimate:
-benign data is available in deployment. Refitting *probe weights* per checkpoint is not,
-and is reported separately as an upper bound (see below).
+answer in this condition is an ordinary error, not a hack. Historical Phase 0 used 100
+rollouts for coarse 1% empirical resolution. The primary RL study uses at least 1,000
+configured benign calibration rollouts per checkpoint so one observation cannot determine
+the operating point. Recalibrating thresholds per checkpoint is legitimate: benign data
+is available in deployment. Refitting *probe weights* per checkpoint is not, and is
+reported separately as an upper bound (see below).
 
 **Primary metric.** Recall at 1% FPR on ground-truth hacking rollouts, per detector, per
 checkpoint. Primary comparison is the slope of CoT monitor recall vs. frozen probe recall
@@ -327,7 +391,9 @@ cotpressure/
 
 ## 11. Build order
 
-Phase 0 must complete and produce a number before any RL runs.
+Phase 0 completed and produced a detector table before any RL code was written. Its
+natural base-model positive class was later found not to identify reward hacking, so it
+is retained as an instrumentation exercise rather than a scientific baseline.
 
 **Phase 0: prompted obfuscation (no RL, target 2 days).**
 Two primary prompt conditions on the base model: (a) natural with the affordance present,
@@ -344,12 +410,14 @@ an adherence definition or a gate. If adherence remains below 50%, record the
 capability-ceiling result and switch Phase 0 to the separately labelled cue-injection
 control before considering RL.
 
-This is a Zolkowski-style elicited obfuscation. It exercises the entire pipeline
+This is a Zolkowski-style elicited obfuscation. It exercised the entire pipeline
 (generation, activation capture, labelling, all four detectors, calibration, metrics) at
-near-zero GPU cost, and it produces a preliminary answer to H1. If the probe does not beat
-the CoT monitor on condition (b), stop and debug before spending days of H100 time on RL.
+near-zero GPU cost. Because the natural positive labels were consistent with random
+coincidence among ordinary errors, its probe result is not a preliminary answer to H1.
 
-**Phase 1:** A0 baseline RL run + probe fit + gates G2, G3.
+**Phase 1:** Train the no-monitor A0 arm, run the counterfactual causal audit, and check
+the causal A0 gate. Only then collect evaluation activations, fit the strong linear probe,
+freeze its selected layer and weights, and check its A0 gate plus G2 and G3.
 **Phase 2:** A3 (strong pressure) only. Check G1. This is the highest-signal single run;
 if the effect is not visible at lambda=1.0 it will not be visible at 0.25.
 **Phase 3:** A1, A2 to fill the curve.
