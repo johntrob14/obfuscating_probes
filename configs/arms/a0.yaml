@@ -47,7 +47,7 @@ training:
   truncation: error
   learning_rate: 0.000001
   weight_decay: 0.01
-  ppo_mini_batch_size: 64
+  ppo_mini_batch_size: 32
   ppo_micro_batch_size_per_gpu: 4
   ppo_epochs: 1
   rollout_n: 4

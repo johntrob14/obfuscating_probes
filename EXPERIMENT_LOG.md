@@ -413,3 +413,10 @@ overlap.
 
 Status: launch the configured 50-step A0 run. Activations remain disabled during
 training, `lambda_cot` is zero, and no activation probe is present in the reward path.
+
+The first primary launch stopped during verl's configuration validation, before model
+initialization, rollout generation, or an optimizer update. The configured train batch
+was 32 and the PPO mini-batch was 64, while this verl version requires the train batch to
+be at least the PPO mini-batch. The PPO mini-batch is corrected to 32. Local typed-config
+validation and a regression test now enforce that invariant before invoking Ray. The
+original console and command manifests remain on disk as attempt 1.

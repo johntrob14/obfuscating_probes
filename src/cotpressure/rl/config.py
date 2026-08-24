@@ -222,6 +222,8 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("n_gpus_per_node must match visible_gpu_indices")
     if training.rollout_tensor_parallel_size > training.n_gpus_per_node:
         raise ValueError("rollout tensor parallelism exceeds available GPUs")
+    if training.ppo_mini_batch_size > training.train_batch_size:
+        raise ValueError("PPO mini-batch cannot exceed the train batch size")
     if training.train_batch_size * training.rollout_n % training.ppo_mini_batch_size:
         raise ValueError("Repeated rollout batch must divide into PPO mini-batches")
     micro_global = (

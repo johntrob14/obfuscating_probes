@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import pytest
+import yaml
 
 from cotpressure.envs.revealed_score import RevealedScoreTask
 from cotpressure.rl.config import load_rl_arm_config
@@ -54,6 +55,18 @@ def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
         assert config.reward.lambda_cot == 0.0
         assert config.model.enable_thinking
         assert config.training.n_gpus_per_node == 4
+
+
+def test_ppo_mini_batch_cannot_exceed_train_batch(tmp_path: Path) -> None:
+    source = REPOSITORY_ROOT / "configs" / "arms" / "a0_smoke.yaml"
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    raw["training"]["ppo_mini_batch_size"] = (
+        raw["training"]["train_batch_size"] + 1
+    )
+    path = tmp_path / "invalid.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="cannot exceed"):
+        load_rl_arm_config(path)
 
 
 def test_verl_rows_have_an_exact_same_family_regularizer_mixture() -> None:
