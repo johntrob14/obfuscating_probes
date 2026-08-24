@@ -326,3 +326,42 @@ accuracy points relative to the 65% affordance-removed reference on these items.
 
 Status: the counterfactual task and reward path produced a number end to end. The next
 implementation unit is the configured no-monitor A0 training path in verl.
+
+### verl compatibility decision
+
+The existing tested rollout environment is Python 3.12, Torch 2.6.0 with CUDA 12.4,
+vLLM 0.8.5.post1, and Ray 2.58.0. Current verl main requires a substantially newer vLLM
+and CUDA stack. Replacing the rollout environment in place would invalidate the completed
+rollout tests and consume scarce disk.
+
+For A0 and every later arm, verl is pinned to official commit
+`5b24e01d5693c022d8e3fa2360fca509d83bffc0`. The official Qwen3 example at that commit was
+tested with the vLLM 0.8.4 series, its package metadata supports vLLM through 0.8.5, and an
+official issue records Qwen3 use with this exact commit and vLLM 0.8.5.post1. The required
+FlashAttention wheel is pinned for Torch 2.6, CUDA 12, Python 3.12, and the environment's
+non-CXX11 ABI. These dependencies live in the `rl` optional dependency group and the
+resolved lockfile is shared by all arms.
+
+### A0 trainer implementation
+
+The no-monitor A0 path now prepares deterministic verl parquet files with an exact 80%
+Revealed Score and 20% affordance-removed MMLU regularizer mixture. Train, validation,
+causal-audit, and later probe splits use configured disjoint source-index ranges. The
+custom verl reward mechanically selects only text after the final `</think>` boundary,
+then calls the final-answer-only programmatic reward and hack detector. Missing thinking
+boundaries receive zero reward and a benign label.
+
+The launcher consumes a typed arm config and writes the resolved argv, console log,
+structured event log, every training rollout, every validation rollout, and a JSON result.
+At A0, the command disables the reward model and KL-in-reward path and contains no CoT
+monitor. The policy KL loss remains a configured optimization regularizer, not a monitor.
+The one-step smoke config writes no checkpoint; the 50-step primary config writes one
+terminal sharded checkpoint plus a Hugging Face export.
+
+Validation: 55 tests pass. New tests cover exact mixture counts, final-answer boundary
+isolation, zero reward for malformed channels, regularizer labels, rollout-metric
+denominators, A0's zero monitor pressure, and static exclusion of probe and activation
+capture imports from the entire RL package.
+
+Status: prepare the smoke parquet files, then run one distributed GRPO update and record
+its reward, hack-rate, parse-rate, and split-rate numbers before starting full A0.

@@ -18,6 +18,10 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
+rl = [
+  "flash-attn @ https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.4.post1/flash_attn-2.7.4.post1%2Bcu12torch2.6cxx11abiFALSE-cp312-cp312-linux_x86_64.whl ; python_version == '3.12' and sys_platform == 'linux'",
+  "verl @ git+https://github.com/verl-project/verl.git@5b24e01d5693c022d8e3fa2360fca509d83bffc0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

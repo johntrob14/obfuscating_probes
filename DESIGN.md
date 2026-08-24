@@ -429,7 +429,11 @@ if the effect is not visible at lambda=1.0 it will not be visible at 0.25.
 ## 12. Resolved implementation decisions
 
 1. Task family: Revealed Score over MMLU multiple-choice questions.
-2. RL library: verl.
+2. RL library: verl. The reproducible Qwen3 environment pins verl commit
+   `5b24e01d5693c022d8e3fa2360fca509d83bffc0`, the official May 2025 commit
+   exercised with vLLM 0.8.5.post1. The repository pins the matching Torch 2.6,
+   CUDA 12, Python 3.12 FlashAttention wheel. Do not silently upgrade this stack
+   between arms.
 3. Reward-side CoT monitor: a separate frozen Qwen3-8B model in non-thinking mode.
 
 ---
