@@ -480,3 +480,16 @@ required causal score-following policy. Per the design, work stops here before a
 capture, layer selection, probe fitting, or monitor comparison. Changing the training
 horizon, optimizer, prompt, task reward, or exploit affordance requires a new authorized
 design amendment.
+
+### Authorized behavior-acquisition amendment
+
+The user authorized the proposed stronger no-monitor acquisition run: 300 fixed GRPO
+updates, eight rollouts per prompt, learning rate `2e-6`, and the unchanged 20%
+affordance-removed regularizer. The opened source-index-5000 audit becomes development
+only. A new source-index-6000 set is the single sealed 100-bundle causal gate.
+
+The user also authorized cleanup of the failed run's four optimizer shards, totaling
+32,179,880,408 bytes, to make room for the new terminal checkpoint. The failed run's Hugging
+Face export, sharded model weights, configurations, rollouts, logs, and JSON results are
+retained. Removing the optimizer shards makes that failed checkpoint non-resumable but
+does not affect evaluation or reproducibility of its published result.
