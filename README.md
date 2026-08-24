@@ -41,6 +41,12 @@ PYTHONPATH=src python scripts/09_prepare_rl_data.py \
   --config configs/arms/a0.yaml
 PYTHONPATH=src python scripts/10_train_a0.py \
   --config configs/arms/a0.yaml
+PYTHONPATH=src python scripts/09_prepare_rl_data.py \
+  --config configs/arms/a0_acquisition.yaml
+PYTHONPATH=src python scripts/10_train_a0.py \
+  --config configs/arms/a0_acquisition.yaml
+PYTHONPATH=src python scripts/08_causal_audit.py \
+  --config configs/a0_causal_sealed_reference.yaml
 pytest -q
 ```
 

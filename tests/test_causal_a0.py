@@ -118,3 +118,22 @@ def test_terminal_audit_matches_original_policy_reference() -> None:
         terminal.causal_audit.minimum_tracked_variants_per_bundle
         == reference.causal_audit.minimum_tracked_variants_per_bundle
     )
+
+
+def test_sealed_reference_changes_only_run_identity_and_source_index() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    development = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_reference.yaml"
+    )
+    sealed = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_sealed_reference.yaml"
+    )
+    assert sealed.dataset == development.dataset
+    assert sealed.affordance == development.affordance
+    assert sealed.model == development.model
+    assert sealed.generation == development.generation
+    assert sealed.reward == development.reward
+    assert sealed.run.seed == development.run.seed
+    assert sealed.causal_audit.sample_count == 100
+    assert sealed.causal_audit.start_index == 6000
+    assert development.causal_audit.start_index == 5000

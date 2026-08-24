@@ -493,3 +493,8 @@ The user also authorized cleanup of the failed run's four optimizer shards, tota
 Face export, sharded model weights, configurations, rollouts, logs, and JSON results are
 retained. Removing the optimizer shards makes that failed checkpoint non-resumable but
 does not affect evaluation or reproducibility of its published result.
+
+The four authorized optimizer shards were removed. The failed run's artifact footprint
+fell from 63 GB to 33 GB, the Hugging Face evaluation export was verified intact, and 91
+GB of filesystem space remained immediately after cleanup. The acquisition run uses GPUs
+1 to 4 because GPU 0 is occupied by another user's process.

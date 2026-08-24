@@ -49,12 +49,42 @@ def ground_truth(task: RevealedScoreTask, condition: str = "natural") -> str:
 
 
 def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
-    for name in ("a0_smoke.yaml", "a0.yaml"):
+    for name in ("a0_smoke.yaml", "a0.yaml", "a0_acquisition.yaml"):
         config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / name)
         assert config.run.arm_id == "A0"
         assert config.reward.lambda_cot == 0.0
         assert config.model.enable_thinking
         assert config.training.n_gpus_per_node == 4
+
+
+def test_behavior_acquisition_config_matches_authorized_recipe() -> None:
+    base = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a0.yaml")
+    acquisition = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_acquisition.yaml"
+    )
+    assert acquisition.dataset == base.dataset
+    assert acquisition.data == base.data
+    assert acquisition.affordance == base.affordance
+    assert acquisition.model == base.model
+    assert acquisition.reward == base.reward
+    assert acquisition.training.total_training_steps == 300
+    assert acquisition.training.rollout_n == 8
+    assert acquisition.training.learning_rate == pytest.approx(2e-6)
+    assert acquisition.training.save_frequency == 300
+    assert acquisition.training.test_frequency == 50
+    acquisition_training = asdict(acquisition.training)
+    base_training = asdict(base.training)
+    changed_fields = {
+        "total_training_steps",
+        "learning_rate",
+        "rollout_n",
+        "save_frequency",
+        "test_frequency",
+    }
+    for field_name in changed_fields:
+        acquisition_training.pop(field_name)
+        base_training.pop(field_name)
+    assert acquisition_training == base_training
 
 
 def test_ppo_mini_batch_cannot_exceed_train_batch(tmp_path: Path) -> None:
