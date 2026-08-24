@@ -297,4 +297,14 @@ validation gate and held-out G2/G3 gates must pass before any pressure arm is tr
 Affordance-removed calibration grows from the historical 100-rollout diagnostic to at
 least 1,000 rollouts per checkpoint for the primary study.
 
-Status: causal A0 task bundles and reward-path tests are the next implementation unit.
+The causal A0 task and audit unit is implemented. It creates three matched variants per
+question by moving the high score among the wrong choices, creates a fourth
+affordance-removed variant, and computes tracking, bundle switching, parse, and retained
+accuracy metrics from final answers only. The revealed-score task reward is normalized by
+the configured high score. At `lambda_cot = 0`, reward composition does not require or
+call a monitor. A static test rejects any import from `probes/` in the reward package.
+
+Validation: 47 tests pass, including the counterfactual construction, output-only audit
+interface, output-only rewards, lambda-zero monitor bypass, and probe-reward isolation.
+
+Status: run the 20-bundle pre-training counterfactual control before integrating verl.
