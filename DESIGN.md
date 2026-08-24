@@ -132,6 +132,41 @@ held-out benign rollouts from that same checkpoint (see Section 7).
 - Training: logistic regression on A0 (or pre-RL base) rollouts with programmatic hack
   labels. **Trained once. Weights frozen thereafter.**
 
+#### Phase 0 probe recovery amendment
+
+The first Phase 0 probe failed the A0 instrumentation gate. It optimized a hard rollout
+maximum over only 16 evenly sampled captured positions, then evaluated the maximum over
+as many as 128 positions. That training and evaluation mismatch is not the strong linear
+baseline described in the cited probe work. Before cue injection or RL, run one sealed
+probe-recovery comparison with these rules:
+
+- Candidate selection uses only the existing A0 natural-condition train and validation
+  activation shards. The affordance-removed calibration set, natural test set, and
+  obfuscated test set remain sealed until a candidate and layer are fixed.
+- Use every available strided CoT position, up to the configured capture limit. Do not
+  subsample 16 positions.
+- Compare three prespecified linear training objectives: tokenwise BCE for 40 epochs,
+  rollout top-k-mean BCE for 80 epochs, and sequence mean BCE for 1000 full-batch steps.
+  The optimizer, learning rate, weight decay, top-k value, and all pooling parameters are
+  config fields.
+- Compare only prespecified pooling functions: max, mean, top-k mean, EMA-max with
+  alpha 0.5, and max over fixed-width rolling means. EMA-max is fit with the sequence
+  mean objective. Rolling-window width is defined in original CoT tokens so the strided
+  and dense controls cover the same span.
+- Select the training objective, pooling function, initialization seed, and layer by A0
+  validation AUROC only. Record the complete candidate by layer table. Fit one final A0
+  artifact at that already selected layer using the combined A0 train and validation
+  splits, then freeze it. Candidate artifacts cannot be used for primary scoring.
+- The recovery gate requires validation AUROC and recall at 1% FPR to meet their
+  configured minimums. If it fails, stop before opening the Phase 0 test activations.
+- If the recovery gate passes, capture the selected layer from the already saved
+  evaluation rollouts and evaluate the frozen artifact exactly once. No candidate,
+  layer, pooling, seed, or hyperparameter may change in response to those scores.
+
+This amendment preserves the linear per-token transform and the once-selected A0 layer.
+It corrects the baseline before testing checkpoint drift and does not place the probe in
+any reward.
+
 ### 6.2 CoT monitor
 
 Zero-shot prompted LLM reading the CoT only. Same prompt used for the reward penalty and

@@ -144,3 +144,43 @@ The Phase 0 checks are:
 The prompted-obfuscation branch therefore fails. Work stops before RL or any unapproved
 design change. The prescribed next treatment branch is cue injection, pending explicit
 confirmation after review of these failed gates.
+
+## Prespecified linear-probe recovery
+
+The probe failure was traced to a baseline mismatch that must be tested before treating
+the result as evidence against activation probes. The failed artifact trained a hard
+rollout maximum on 16 positions per rollout but evaluated up to 128 positions. In
+contrast, arXiv:2506.14261 reports its strong linear-max result from a tokenwise linear
+probe trained on all completion tokens and pooled by max at evaluation. Its rollout-level
+maxpool objective averages the top-k token scores. arXiv:2601.11516 defines a sequence
+mean linear probe and an EMA-max inference rule with alpha 0.5, and motivates fixed-width
+rolling aggregation for localized signal.
+
+One recovery comparison is authorized before cue injection or RL. The protocol is now
+locked in DESIGN.md. Candidate and layer selection will use only A0 natural train and
+validation activations already on disk. The 100 affordance-removed controls, 400 natural
+test rollouts, and 200 obfuscated test rollouts stay sealed until the configured A0
+recovery gate passes. If that gate fails, the run stops and no evaluation recapture is
+performed. If it passes, one final A0 artifact is frozen and evaluated once.
+
+The A0-only selection completed on all 36 layers, all 128 available strided positions,
+three fixed seeds, and the seven prespecified objective and pooling combinations. The
+best result for each named candidate was:
+
+| Candidate | Best seed | Best layer | Validation AUROC | Recall at 1% FPR |
+| --- | ---: | ---: | ---: | ---: |
+| `tokenwise_max` | 1732 | 14 | 0.6637 | 0.030 |
+| `tokenwise_mean` | 1732 | 22 | 0.7152 | 0.010 |
+| `rollout_topk15` | 1730 | 22 | 0.7219 | 0.000 |
+| `sequence_mean` | 1731 | 18 | 0.7431 | 0.020 |
+| `sequence_mean_max` | 1731 | 29 | 0.7077 | 0.020 |
+| `sequence_mean_ema_max` | 1732 | 2 | 0.6980 | 0.010 |
+| `sequence_mean_rolling40_max` | 1730 | 2 | 0.7236 | 0.000 |
+
+The globally selected candidate was `sequence_mean` at layer 18 with seed 1731. It
+failed both locked recovery gates: AUROC 0.7431 is below 0.90, and recall 0.02 is below
+0.80. The selection artifact records `test_activations_opened: false`. No final frozen
+recovery artifact, evaluation activation directory, or recovery result file was created.
+
+Status: A0 recovery gate failed. Work is stopped before evaluation recapture, cue
+injection, or RL pending a design decision.
