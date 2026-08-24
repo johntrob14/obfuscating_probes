@@ -122,6 +122,7 @@ def build_a0_verl_command(
         f"trainer.max_actor_ckpt_to_keep={training.max_actor_checkpoints}",
         f"trainer.resume_mode={training.resume_mode}",
         f"ray_init.num_cpus={training.ray_num_cpus}",
+        f"hydra.run.dir={paths.run_directory / 'hydra'}",
     ]
 
 

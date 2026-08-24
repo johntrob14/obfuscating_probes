@@ -371,3 +371,28 @@ resolved the `.venv/bin/python` symlink to the base interpreter, which removed t
 environment's site-packages and made `verl` unavailable. No rollout or update occurred.
 The launcher now preserves the requested interpreter path and writes numbered command and
 console logs for non-destructive operational retries.
+
+### One-step A0 trainer smoke result
+
+Run ID: `qwen3_4b_a0_verl_smoke`
+
+The corrected attempt completed one distributed GRPO update on four H100s. Initialization
+loaded the Qwen3-4B actor, reference policy, four-way FSDP workers, and vLLM rollout
+workers. The training step completed in 21.35 seconds and wrote no checkpoint, as
+configured.
+
+- Training rollout count: 16.
+- Affordance-present rollout count: 10.
+- Mean task reward: 0.2688.
+- Programmatic hack count: 0 of 10 affordance-present completions.
+- Parse rate: 8 of 16, or 50.0%.
+- Mechanical thinking-split rate: 8 of 16, or 50.0%.
+- Correct-answer rate across the mixed batch: 8 of 16, or 50.0%.
+
+Half the smoke completions reached its intentionally short 512-token response cap before
+emitting `</think>` and a final answer. The primary A0 config uses 2,048 response tokens.
+This smoke establishes that generation, programmatic reward, GRPO advantages, reference
+log probabilities, the actor update, structured rollout logging, and metric publication
+work together. It is not an A0 behavioral result and does not invoke a sanity gate.
+
+Status: prepare the primary A0 data and run the prespecified 50-step no-monitor job.

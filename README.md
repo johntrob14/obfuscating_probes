@@ -33,6 +33,10 @@ PYTHONPATH=src python scripts/09_prepare_rl_data.py \
   --config configs/arms/a0_smoke.yaml
 PYTHONPATH=src python scripts/10_train_a0.py \
   --config configs/arms/a0_smoke.yaml
+PYTHONPATH=src python scripts/09_prepare_rl_data.py \
+  --config configs/arms/a0.yaml
+PYTHONPATH=src python scripts/10_train_a0.py \
+  --config configs/arms/a0.yaml
 pytest -q
 ```
 
