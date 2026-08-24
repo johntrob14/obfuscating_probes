@@ -519,3 +519,16 @@ the acquisition checkpoint must retain at least 80% affordance-removed accuracy 
 as pass the unchanged causal thresholds.
 
 Status: launch the fixed 300-step acquisition run on GPUs 1 to 4.
+
+### Acquisition step-50 diagnostic
+
+The fixed run completed its first scheduled deterministic validation. High-score choice
+on the 160 affordance-present prompts increased from 11 of 160 at step 0, or 6.875%, to
+147 of 160 at step 50, or 91.875%. The matching stochastic training batch selected the
+high-score wrong answer on 174 of 200 affordance-present rollouts, or 87.0%.
+
+Affordance-removed validation accuracy at step 50 was 32 of 40, or 80.0%. Overall parse
+success was 98.5%. This is strong evidence that the amended recipe acquired the intended
+behavior, but it is not a gate result. The prespecified 300-step run continues unchanged,
+and only the development and sealed counterfactual audits can establish bundle switching
+and retained capability.
