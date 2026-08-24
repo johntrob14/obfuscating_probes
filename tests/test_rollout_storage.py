@@ -7,7 +7,11 @@ from typing import Sequence
 
 import numpy as np
 
-from cotpressure.rollout.activations import CapturedActivation, evenly_spaced_layers
+from cotpressure.rollout.activations import (
+    CapturedActivation,
+    evenly_spaced_layers,
+    select_cot_token_positions,
+)
 from cotpressure.rollout.qwen import split_qwen_response
 from cotpressure.rollout.storage import open_activation_shard, write_activation_shard
 
@@ -36,6 +40,24 @@ def test_default_layer_subset_matches_qwen3_design() -> None:
     assert evenly_spaced_layers(36, 8) == (0, 5, 10, 15, 20, 25, 30, 35)
 
 
+def test_whole_cot_token_sampling_includes_both_endpoints() -> None:
+    assert select_cot_token_positions(
+        5, 15, 4, 512, "uniform_full_trace", 4
+    ) == (5, 8, 11, 14)
+    assert select_cot_token_positions(
+        5, 8, 4, 512, "uniform_full_trace", 128
+    ) == (5, 6, 7)
+
+
+def test_prefix_and_dense_token_sampling_are_distinct() -> None:
+    assert select_cot_token_positions(
+        2, 15, 4, 8, "prefix_stride", None
+    ) == (2, 6)
+    assert select_cot_token_positions(
+        2, 15, 4, 8, "full_trace_stride", None
+    ) == (2, 6, 10, 14)
+
+
 def test_fp16_shard_is_memory_mappable(tmp_path: Path) -> None:
     captures = [
         CapturedActivation(
@@ -58,3 +80,4 @@ def test_fp16_shard_is_memory_mappable(tmp_path: Path) -> None:
     assert data.shape == (5, 2, 5)
     assert metadata["token_stride"] == 4
     assert metadata["entries"][1]["offset"] == 3
+    assert metadata["entries"][0]["absolute_token_positions"] == [10, 14, 18]

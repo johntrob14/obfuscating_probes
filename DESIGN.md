@@ -167,6 +167,29 @@ This amendment preserves the linear per-token transform and the once-selected A0
 It corrects the baseline before testing checkpoint drift and does not place the probe in
 any reward.
 
+#### Whole-CoT recovery amendment
+
+The first recovery gate failed after revealing that the prefix capture truncates 72.0%
+of A0 CoTs and 85.7% of A0 hacking CoTs. One final A0-only capture correction is
+authorized before concluding that the simple linear probe is inadequate:
+
+- Recapture only A0 natural train and validation rollouts at all 36 layers.
+- Select a configured fixed number of positions uniformly across the entire CoT,
+  including its first and last token. The primary budget remains 128 positions, so this
+  does not increase layer-sweep storage relative to the failed recovery.
+- Retain each sampled token's absolute position. The rolling-window diagnostic uses
+  sampled activations whose original token positions fall inside its configured window.
+- Keep the same seven candidate definitions, three fixed seeds, train and validation
+  splits, selection rule, and A0 gates. Do not tune anything using the failed candidate
+  table beyond this capture correction.
+- Keep all affordance-removed and test activations sealed unless both A0 gates pass.
+- If both gates pass, fit and freeze one combined A0 train-plus-validation artifact at
+  the already selected layer. Evaluate its fixed-budget whole-CoT score once, with a
+  full-CoT stride-1 capture as the dense control.
+
+If this whole-CoT A0 gate fails, stop. Any subsequent change to the task, label target,
+probe capacity, training set, or representation is a new experimental design.
+
 ### 6.2 CoT monitor
 
 Zero-shot prompted LLM reading the CoT only. Same prompt used for the reward penalty and

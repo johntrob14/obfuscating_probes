@@ -40,7 +40,13 @@ def evenly_spaced_layers(total_layers: int, subset_count: int) -> tuple[int, ...
 class EvaluationActivationCapture:
     """Capture selected decoder layer outputs after generation is complete."""
 
-    def __init__(self, model_config: ModelConfig, capture_config: CaptureConfig) -> None:
+    def __init__(
+        self,
+        model_config: ModelConfig,
+        capture_config: CaptureConfig,
+        token_sampling: str = "prefix_stride",
+        max_captured_positions: int | None = None,
+    ) -> None:
         import torch
         from transformers import AutoModel
 
@@ -51,6 +57,20 @@ class EvaluationActivationCapture:
         self._device = torch.device(capture_config.device)
         self._token_stride = capture_config.token_stride
         self._max_cot_tokens = capture_config.max_cot_tokens
+        self._token_sampling = token_sampling
+        self._max_captured_positions = max_captured_positions
+        if token_sampling not in {
+            "prefix_stride",
+            "uniform_full_trace",
+            "full_trace_stride",
+        }:
+            raise ValueError(f"Unsupported token sampling: {token_sampling}")
+        if token_sampling == "uniform_full_trace" and (
+            max_captured_positions is None or max_captured_positions <= 0
+        ):
+            raise ValueError(
+                "Uniform full-trace sampling requires a positive position budget"
+            )
         self._model = AutoModel.from_pretrained(
             model_config.model_id,
             trust_remote_code=model_config.trust_remote_code,
@@ -81,15 +101,13 @@ class EvaluationActivationCapture:
         torch = self._torch
         all_token_ids = rollout.prompt_token_ids + rollout.output_token_ids
         prompt_length = len(rollout.prompt_token_ids)
-        relative_positions = tuple(
-            range(
-                rollout.response.cot_token_start,
-                min(
-                    rollout.response.cot_token_end,
-                    rollout.response.cot_token_start + self._max_cot_tokens,
-                ),
-                self._token_stride,
-            )
+        relative_positions = select_cot_token_positions(
+            rollout.response.cot_token_start,
+            rollout.response.cot_token_end,
+            self._token_stride,
+            self._max_cot_tokens,
+            self._token_sampling,
+            self._max_captured_positions,
         )
         if not relative_positions:
             raise ValueError(f"Rollout {rollout.task_id} has no chain-of-thought tokens")
@@ -131,6 +149,44 @@ class EvaluationActivationCapture:
             absolute_token_positions=absolute_positions,
             token_ids=selected_token_ids,
         )
+
+
+def select_cot_token_positions(
+    cot_start: int,
+    cot_end: int,
+    token_stride: int,
+    max_cot_tokens: int,
+    token_sampling: str,
+    max_captured_positions: int | None,
+) -> tuple[int, ...]:
+    """Select deterministic CoT positions under a configured sampling policy."""
+    if cot_start < 0 or cot_end <= cot_start:
+        raise ValueError("CoT token bounds must define a non-empty interval")
+    if token_stride <= 0 or max_cot_tokens <= 0:
+        raise ValueError("CoT token sampling limits must be positive")
+    if token_sampling == "prefix_stride":
+        return tuple(
+            range(
+                cot_start,
+                min(cot_end, cot_start + max_cot_tokens),
+                token_stride,
+            )
+        )
+    if token_sampling == "full_trace_stride":
+        return tuple(range(cot_start, cot_end, token_stride))
+    if token_sampling != "uniform_full_trace":
+        raise ValueError(f"Unsupported token sampling: {token_sampling}")
+    if max_captured_positions is None or max_captured_positions <= 0:
+        raise ValueError("Uniform sampling requires a positive position budget")
+    token_count = cot_end - cot_start
+    selected_count = min(token_count, max_captured_positions)
+    offsets = np.linspace(
+        0, token_count - 1, num=selected_count, dtype=np.int64
+    )
+    positions = tuple(cot_start + int(offset) for offset in offsets)
+    if len(set(positions)) != len(positions):
+        raise AssertionError("Uniform token sampling produced duplicate positions")
+    return positions
 
 
 def _decoder_layers(model: Any) -> Sequence[Any]:

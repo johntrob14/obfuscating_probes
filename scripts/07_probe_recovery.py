@@ -39,13 +39,15 @@ from cotpressure.rollout.storage import write_activation_shard
 from cotpressure.structured_logging import JsonlLogger
 
 
-STAGE_NAMES = ("select", "capture", "score")
+STAGE_NAMES = ("capture_a0", "select", "capture", "score")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--config", type=Path, default=Path("configs/probe_recovery.yaml")
+        "--config",
+        type=Path,
+        default=Path("configs/probe_recovery_whole_cot.yaml"),
     )
     parser.add_argument("--stage", choices=("all",) + STAGE_NAMES, default="all")
     return parser.parse_args()
@@ -58,15 +60,28 @@ def main() -> int:
     phase0_config = load_phase0_config(Path(config.run.source_phase0_config).resolve())
     _validate_source_config(config, phase0_config)
     output_directory = Path(config.run.output_directory).resolve()
-    if args.stage in {"all", "select"}:
+    starts_with_a0_capture = bool(config.artifacts.a0_sweep_directory)
+    if args.stage == "all" or (
+        args.stage == "select" and not starts_with_a0_capture
+    ):
         output_directory.mkdir(parents=True, exist_ok=False)
         shutil.copy2(config_path, output_directory / "config.yaml")
+    elif args.stage == "capture_a0":
+        output_directory.mkdir(parents=True, exist_ok=True)
+        copied_config = output_directory / "config.yaml"
+        if copied_config.exists():
+            if copied_config.read_bytes() != config_path.read_bytes():
+                raise ValueError("Recovery resume configuration has changed")
+        else:
+            shutil.copy2(config_path, copied_config)
     elif not output_directory.exists():
         raise FileNotFoundError(
             f"Recovery output directory does not exist: {output_directory}"
         )
     with JsonlLogger(output_directory / config.artifacts.event_log) as logger:
         if args.stage == "all":
+            if starts_with_a0_capture:
+                stage_capture_a0(config, phase0_config, output_directory, logger)
             selection = stage_select(config, phase0_config, output_directory, logger)
             if selection["status"] != "passed":
                 print(_selection_summary(selection))
@@ -75,6 +90,9 @@ def main() -> int:
             result = stage_score(config, phase0_config, output_directory, logger)
             print(format_result_table(result))
             return 0 if result["status"] == "passed" else 1
+        if args.stage == "capture_a0":
+            stage_capture_a0(config, phase0_config, output_directory, logger)
+            return 0
         if args.stage == "select":
             selection = stage_select(config, phase0_config, output_directory, logger)
             print(_selection_summary(selection))
@@ -85,6 +103,40 @@ def main() -> int:
         result = stage_score(config, phase0_config, output_directory, logger)
         print(format_result_table(result))
         return 0 if result["status"] == "passed" else 1
+
+
+def stage_capture_a0(
+    config: ProbeRecoveryConfig,
+    phase0_config: Phase0Config,
+    output_directory: Path,
+    logger: JsonlLogger,
+) -> None:
+    """Recapture only A0 train and validation under the recovery policy."""
+    if not config.artifacts.a0_sweep_directory:
+        raise ValueError("A0 recapture requires artifacts.a0_sweep_directory")
+    source_directory = Path(config.run.source_run_directory).resolve()
+    records = records_in_groups(
+        load_phase0_records(
+            source_directory / phase0_config.stages.generated_file
+        ),
+        SWEEP_GROUPS,
+    )
+    sweep_capture = replace(
+        phase0_config.capture,
+        layer_subset_count=config.training.a0_layer_subset_count,
+        layer_indices=None,
+    )
+    _capture_records(
+        records,
+        phase0_config,
+        sweep_capture,
+        output_directory / config.artifacts.a0_sweep_directory,
+        logger,
+        "probe_recovery_a0_whole_cot_sweep",
+        token_sampling=config.training.a0_token_sampling,
+        max_captured_positions=config.training.tokens_per_rollout,
+        resume=True,
+    )
 
 
 def stage_select(
@@ -100,10 +152,12 @@ def stage_select(
         source_directory / phase0_config.stages.generated_file
     )
     sweep_records = records_in_groups(records, SWEEP_GROUPS)
-    examples = load_activation_examples(
-        source_directory / phase0_config.stages.sweep_directory,
-        label_map(sweep_records),
+    activation_directory = (
+        output_directory / config.artifacts.a0_sweep_directory
+        if config.artifacts.a0_sweep_directory
+        else source_directory / phase0_config.stages.sweep_directory
     )
+    examples = load_activation_examples(activation_directory, label_map(sweep_records))
     train_ids = {
         record.task.task_id for record in records_in_groups(records, TRAIN_GROUPS)
     }
@@ -122,6 +176,7 @@ def stage_select(
         validation_examples,
         config,
         phase0_config.capture.token_stride,
+        config.training.a0_token_sampling,
         output_directory / config.artifacts.selection_file,
         output_directory / config.artifacts.frozen_probe_directory,
     )
@@ -166,7 +221,9 @@ def stage_capture(
         selected_capture,
         output_directory / config.artifacts.evaluation_directory,
         logger,
-        "probe_recovery_evaluation_strided",
+        "probe_recovery_evaluation_fixed_budget",
+        token_sampling=artifact.token_sampling,
+        max_captured_positions=config.training.tokens_per_rollout,
     )
     _capture_records(
         records,
@@ -175,6 +232,7 @@ def stage_capture(
         output_directory / config.artifacts.dense_evaluation_directory,
         logger,
         "probe_recovery_evaluation_dense",
+        token_sampling=config.training.dense_control_token_sampling,
     )
     selection["test_activations_opened"] = True
     _replace_json(selection_path, selection)
@@ -208,7 +266,7 @@ def stage_score(
         EVALUATION_GROUPS,
     )
     labels = label_map(records)
-    strided_examples = load_activation_examples(
+    primary_examples = load_activation_examples(
         output_directory / config.artifacts.evaluation_directory, labels
     )
     dense_examples = load_activation_examples(
@@ -216,7 +274,7 @@ def stage_score(
     )
     primary = score_recovery_frozen_probe(
         artifact,
-        strided_examples,
+        primary_examples,
         phase0_config.capture.token_stride,
         config.training.device,
     )
@@ -241,7 +299,7 @@ def stage_score(
         score_maps[f"frozen_probe_recovered_pool_{aggregation}"] = (
             score_recovery_frozen_probe(
                 artifact,
-                strided_examples,
+                primary_examples,
                 phase0_config.capture.token_stride,
                 config.training.device,
                 aggregation,
@@ -326,7 +384,9 @@ def _evaluate_score_maps(
         "monitor_adherence_pass": monitor_adherence
         >= phase0_config.run.minimum_monitor_adherence_rate,
         "probe_beats_cot_monitor_on_obfuscated": primary_recall > cot_recall,
-        "strided_primary_within_dense_tolerance": abs(primary_recall - dense_recall)
+        "fixed_budget_primary_within_dense_tolerance": abs(
+            primary_recall - dense_recall
+        )
         <= config.run.maximum_strided_dense_recall_gap,
     }
     return {
@@ -358,7 +418,7 @@ def _evaluate_score_maps(
                     "recall_at_target_fpr"
                 ]
             ),
-            "obfuscated_strided_minus_dense_recall": (
+            "obfuscated_fixed_budget_minus_dense_recall": (
                 primary_recall - dense_recall
             ),
         },
@@ -373,19 +433,40 @@ def _capture_records(
     output_directory: Path,
     logger: JsonlLogger,
     stage_name: str,
+    token_sampling: str = "prefix_stride",
+    max_captured_positions: int | None = None,
+    resume: bool = False,
 ) -> None:
-    if output_directory.exists():
+    if output_directory.exists() and not resume:
         raise FileExistsError(f"Activation directory already exists: {output_directory}")
-    capture = EvaluationActivationCapture(phase0_config.model, capture_config)
+    completed_records, next_shard_index = _completed_activation_records(
+        output_directory, records
+    )
+    if completed_records and not resume:
+        raise FileExistsError(f"Activation directory is not empty: {output_directory}")
+    if completed_records > len(records):
+        raise ValueError("Activation resume state exceeds the requested rollout count")
+    capture = EvaluationActivationCapture(
+        phase0_config.model,
+        capture_config,
+        token_sampling=token_sampling,
+        max_captured_positions=max_captured_positions,
+    )
     logger.log(
         "activation_stage_started",
         stage=stage_name,
         rollout_count=len(records),
         layer_indices=list(capture.layer_indices),
         token_stride=capture_config.token_stride,
+        token_sampling=token_sampling,
+        max_captured_positions=max_captured_positions,
+        completed_rollout_count=completed_records,
     )
     shard_size = capture_config.shard_rollout_count
-    for shard_index, start in enumerate(range(0, len(records), shard_size)):
+    for shard_index, start in enumerate(
+        range(completed_records, len(records), shard_size),
+        start=next_shard_index,
+    ):
         batch = records[start : start + shard_size]
         captures = [capture.capture(record.rollout) for record in batch]
         summary = write_activation_shard(
@@ -405,18 +486,55 @@ def _capture_records(
     logger.log("activation_stage_completed", stage=stage_name)
 
 
+def _completed_activation_records(
+    output_directory: Path, records: list[Phase0Record]
+) -> tuple[int, int]:
+    """Validate a partial shard sequence and return its completed row count."""
+    if not output_directory.exists():
+        return 0, 0
+    index_paths = sorted(output_directory.glob("shard-*.json"))
+    expected_names = [f"shard-{index:05d}.json" for index in range(len(index_paths))]
+    if [path.name for path in index_paths] != expected_names:
+        raise ValueError("Activation resume shards are not contiguous")
+    completed = 0
+    for index_path in index_paths:
+        metadata = json.loads(index_path.read_text(encoding="utf-8"))
+        data_path = output_directory / str(metadata["data_file"])
+        if not data_path.exists():
+            raise FileNotFoundError(f"Activation data shard is missing: {data_path}")
+        entries = metadata["entries"]
+        expected_ids = [
+            record.task.task_id
+            for record in records[completed : completed + len(entries)]
+        ]
+        actual_ids = [str(entry["task_id"]) for entry in entries]
+        if actual_ids != expected_ids:
+            raise ValueError("Activation resume task IDs do not match the source order")
+        completed += len(entries)
+    return completed, len(index_paths)
+
+
 def _validate_source_config(
     config: ProbeRecoveryConfig, phase0_config: Phase0Config
 ) -> None:
     if config.run.checkpoint_id != phase0_config.metrics.checkpoint_id:
         raise ValueError("Recovery checkpoint does not match the source Phase 0 run")
-    if config.training.tokens_per_rollout < (
-        phase0_config.capture.max_cot_tokens + phase0_config.capture.token_stride - 1
-    ) // phase0_config.capture.token_stride:
-        raise ValueError("Recovery token limit does not cover the full strided CoT limit")
-    window = config.pooling.rolling_window_original_tokens
-    if window % phase0_config.capture.token_stride != 0:
-        raise ValueError("Rolling window must be divisible by the source token stride")
+    if config.training.a0_token_sampling == "prefix_stride":
+        if config.training.tokens_per_rollout < (
+            phase0_config.capture.max_cot_tokens
+            + phase0_config.capture.token_stride
+            - 1
+        ) // phase0_config.capture.token_stride:
+            raise ValueError(
+                "Recovery token limit does not cover the full strided CoT limit"
+            )
+        window = config.pooling.rolling_window_original_tokens
+        if window % phase0_config.capture.token_stride != 0:
+            raise ValueError(
+                "Rolling window must be divisible by the source token stride"
+            )
+    elif not config.artifacts.a0_sweep_directory:
+        raise ValueError("Whole-CoT recovery requires a separate A0 sweep directory")
 
 
 def _read_score_maps(path: Path) -> dict[str, dict[str, float]]:

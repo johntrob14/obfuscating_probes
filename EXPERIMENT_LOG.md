@@ -193,3 +193,23 @@ recovery therefore used all saved positions but observed only the beginning of m
 hacking traces. This narrows the negative result to the first-512-token representation.
 Testing a full-trace or fixed-budget whole-trace capture would be a design change and has
 not been started.
+
+## Authorized whole-CoT recovery
+
+The fixed-budget whole-CoT capture is authorized. Documentation is updated before code
+or GPU work. The next run will uniformly select 128 positions across each complete A0
+CoT, retain their absolute token positions, and repeat the same candidates, seeds,
+splits, selection rule, and 0.90 AUROC plus 0.80 recall gates. Existing calibration and
+test activations remain sealed unless both A0 gates pass. No cue injection or RL work is
+authorized by this amendment.
+
+The implementation now supports configured uniform fixed-budget sampling over complete
+CoTs, absolute-position-aware rolling diagnostics, resumable sharded A0 capture with
+source-order validation, and a full-trace stride-1 dense control. The A0 capture stage
+selects only the 600 locked natural train and validation rollouts. A read-only invariant
+audit verified that the first and last CoT tokens are selected for every A0 rollout and
+that no A0 task ID overlaps the 700 sealed calibration and test rollouts. Compilation
+completed and the repository test suite passes with 37 tests.
+
+Status: implementation verified. A0 whole-CoT activation capture is next. Evaluation
+activations remain sealed.

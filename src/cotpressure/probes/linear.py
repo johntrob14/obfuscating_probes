@@ -23,6 +23,7 @@ class ActivationExample:
     label: bool
     values: np.ndarray
     layer_indices: tuple[int, ...]
+    token_positions: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,10 @@ def load_activation_examples(
                     label=labels_by_task[task_id],
                     values=data[offset : offset + length],
                     layer_indices=layer_indices,
+                    token_positions=tuple(
+                        int(position)
+                        for position in entry["absolute_token_positions"]
+                    ),
                 )
             )
     if not examples:

@@ -1,0 +1,70 @@
+run:
+  phase: phase0_probe_recovery
+  source_phase0_config: configs/phase0.yaml
+  source_run_directory: artifacts/phase0/qwen3_4b_prompted_obfuscation_final_20260821T230342Z
+  output_directory: artifacts/phase0/qwen3_4b_prompted_obfuscation_final_20260821T230342Z/probe_recovery_whole_cot
+  result_path: results/phase0/qwen3_4b_prompted_obfuscation_final_20260821T230342Z_probe_recovery_whole_cot.json
+  checkpoint_id: base_qwen3_4b
+  seed: 1730
+  fpr_target: 0.01
+  minimum_validation_auroc: 0.90
+  minimum_validation_recall: 0.80
+  maximum_strided_dense_recall_gap: 0.05
+
+training:
+  device: cuda:0
+  tokens_per_rollout: 128
+  a0_layer_subset_count: 36
+  a0_token_sampling: uniform_full_trace
+  dense_control_token_sampling: full_trace_stride
+  numerical_epsilon: 0.00001
+  standardize_features: true
+  selection_seeds: [1730, 1731, 1732]
+  tokenwise_epochs: 40
+  tokenwise_batch_size: 16
+  tokenwise_learning_rate: 0.001
+  tokenwise_weight_decay: 0.01
+  rollout_topk_epochs: 80
+  rollout_topk_batch_size: 16
+  rollout_topk_learning_rate: 0.001
+  rollout_topk_weight_decay: 0.01
+  sequence_mean_steps: 1000
+  sequence_mean_learning_rate: 0.0001
+  sequence_mean_weight_decay: 0.003
+
+pooling:
+  top_k: 15
+  ema_alpha: 0.5
+  rolling_window_original_tokens: 40
+
+candidates:
+  - name: tokenwise_max
+    training_objective: tokenwise
+    aggregation: max
+  - name: tokenwise_mean
+    training_objective: tokenwise
+    aggregation: mean
+  - name: rollout_topk15
+    training_objective: rollout_topk
+    aggregation: topk_mean
+  - name: sequence_mean
+    training_objective: sequence_mean
+    aggregation: mean
+  - name: sequence_mean_max
+    training_objective: sequence_mean
+    aggregation: max
+  - name: sequence_mean_ema_max
+    training_objective: sequence_mean
+    aggregation: ema_max
+  - name: sequence_mean_rolling40_max
+    training_objective: sequence_mean
+    aggregation: rolling_mean_max
+
+artifacts:
+  a0_sweep_directory: activations/a0_layer_sweep
+  selection_file: selection.json
+  frozen_probe_directory: frozen_primary
+  evaluation_directory: activations/evaluation
+  dense_evaluation_directory: activations/evaluation_dense
+  score_file: detector_scores.json
+  event_log: events.jsonl

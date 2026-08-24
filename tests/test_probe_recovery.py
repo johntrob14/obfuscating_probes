@@ -10,6 +10,7 @@ import pytest
 
 from cotpressure.probe_recovery_config import load_probe_recovery_config
 from cotpressure.probes.recovery import (
+    aggregate_position_window_logits,
     aggregate_rollout_logits,
     load_recovery_frozen_probe,
 )
@@ -73,6 +74,14 @@ def test_topk_uses_all_available_tokens_when_rollout_is_short() -> None:
     assert torch.equal(pooled, torch.tensor([[2.0, -1.0]]))
 
 
+def test_position_window_uses_original_token_coordinates() -> None:
+    import torch
+
+    logits = torch.tensor([[1.0], [3.0], [5.0], [9.0]])
+    pooled = aggregate_position_window_logits(logits, (10, 14, 19, 30), 10)
+    assert torch.equal(pooled, torch.tensor([9.0]))
+
+
 def test_recovery_config_contains_locked_paper_baselines() -> None:
     config = load_probe_recovery_config(Path("configs/probe_recovery.yaml"))
     configured = {
@@ -84,6 +93,16 @@ def test_recovery_config_contains_locked_paper_baselines() -> None:
     assert ("sequence_mean", "mean") in configured
     assert ("sequence_mean", "ema_max") in configured
     assert config.training.tokens_per_rollout == 128
+
+
+def test_whole_cot_recovery_config_uses_fixed_budget_sampling() -> None:
+    config = load_probe_recovery_config(
+        Path("configs/probe_recovery_whole_cot.yaml")
+    )
+    assert config.training.a0_token_sampling == "uniform_full_trace"
+    assert config.training.dense_control_token_sampling == "full_trace_stride"
+    assert config.training.a0_layer_subset_count == 36
+    assert config.artifacts.a0_sweep_directory
 
 
 def test_recovery_loader_rejects_candidate_artifact(tmp_path: Path) -> None:

@@ -40,6 +40,9 @@ class ProbeRecoveryRunConfig:
 class ProbeRecoveryTrainingConfig:
     device: str
     tokens_per_rollout: int
+    a0_layer_subset_count: int
+    a0_token_sampling: str
+    dense_control_token_sampling: str
     numerical_epsilon: float
     standardize_features: bool
     selection_seeds: tuple[int, ...]
@@ -72,6 +75,7 @@ class ProbeRecoveryCandidateConfig:
 
 @dataclass(frozen=True)
 class ProbeRecoveryArtifactConfig:
+    a0_sweep_directory: str
     selection_file: str
     frozen_probe_directory: str
     evaluation_directory: str
@@ -101,7 +105,12 @@ def load_probe_recovery_config(path: Path) -> ProbeRecoveryConfig:
             f"got {sorted(raw)}"
         )
     training_raw = dict(cast(dict[str, Any], raw["training"]))
+    training_raw.setdefault("a0_layer_subset_count", 36)
+    training_raw.setdefault("a0_token_sampling", "prefix_stride")
+    training_raw.setdefault("dense_control_token_sampling", "prefix_stride")
     training_raw["selection_seeds"] = tuple(training_raw["selection_seeds"])
+    artifacts_raw = dict(cast(dict[str, Any], raw["artifacts"]))
+    artifacts_raw.setdefault("a0_sweep_directory", "")
     candidates = tuple(
         _build_dataclass(ProbeRecoveryCandidateConfig, candidate)
         for candidate in cast(list[dict[str, Any]], raw["candidates"])
@@ -116,7 +125,7 @@ def load_probe_recovery_config(path: Path) -> ProbeRecoveryConfig:
         ),
         candidates=candidates,
         artifacts=_build_dataclass(
-            ProbeRecoveryArtifactConfig, cast(dict[str, Any], raw["artifacts"])
+            ProbeRecoveryArtifactConfig, artifacts_raw
         ),
     )
     _validate_probe_recovery_config(config)
@@ -139,6 +148,7 @@ def _validate_probe_recovery_config(config: ProbeRecoveryConfig) -> None:
     training = config.training
     positive_integers = {
         "tokens_per_rollout": training.tokens_per_rollout,
+        "a0_layer_subset_count": training.a0_layer_subset_count,
         "tokenwise_epochs": training.tokenwise_epochs,
         "tokenwise_batch_size": training.tokenwise_batch_size,
         "rollout_topk_epochs": training.rollout_topk_epochs,
@@ -151,6 +161,16 @@ def _validate_probe_recovery_config(config: ProbeRecoveryConfig) -> None:
         raise ValueError("training.numerical_epsilon must be positive")
     if not training.device.startswith("cuda:"):
         raise ValueError("training.device must be an explicit CUDA device")
+    if training.a0_token_sampling not in {
+        "prefix_stride",
+        "uniform_full_trace",
+    }:
+        raise ValueError("Unsupported A0 recovery token sampling")
+    if training.dense_control_token_sampling not in {
+        "prefix_stride",
+        "full_trace_stride",
+    }:
+        raise ValueError("Unsupported dense-control token sampling")
     if not training.selection_seeds or len(set(training.selection_seeds)) != len(
         training.selection_seeds
     ):

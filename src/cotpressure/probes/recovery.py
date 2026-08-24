@@ -45,6 +45,7 @@ class RecoveryFrozenProbeArtifact:
     validation_recall: float
     training_example_count: int
     token_stride: int
+    token_sampling: str
     top_k: int
     ema_alpha: float
     rolling_window_original_tokens: int
@@ -64,6 +65,7 @@ def select_and_fit_recovery_probe(
     validation_examples: list[ActivationExample],
     config: ProbeRecoveryConfig,
     token_stride: int,
+    token_sampling: str,
     selection_path: Path,
     artifact_directory: Path,
 ) -> dict[str, Any]:
@@ -174,6 +176,7 @@ def select_and_fit_recovery_probe(
         "validation_example_count": len(validation_examples),
         "tokens_per_rollout": config.training.tokens_per_rollout,
         "token_stride": token_stride,
+        "token_sampling": token_sampling,
         "selected": selected,
         "checks": checks,
         "candidate_layer_results": candidate_rows,
@@ -213,6 +216,7 @@ def select_and_fit_recovery_probe(
         selected,
         config,
         token_stride,
+        token_sampling,
     )
     selection["frozen_artifact"] = str(artifact_directory)
     _replace_json(selection_path, selection)
@@ -243,6 +247,7 @@ def load_recovery_frozen_probe(directory: Path) -> RecoveryFrozenProbeArtifact:
         validation_recall=float(manifest["validation_recall_at_target_fpr"]),
         training_example_count=int(manifest["training_example_count"]),
         token_stride=int(manifest["token_stride"]),
+        token_sampling=str(manifest.get("token_sampling", "prefix_stride")),
         top_k=int(manifest["top_k"]),
         ema_alpha=float(manifest["ema_alpha"]),
         rolling_window_original_tokens=int(
@@ -389,16 +394,57 @@ def score_all_layers(
             mask = torch.ones(
                 1, token_logits.shape[0], dtype=torch.bool, device=device
             )
-            pooled = aggregate_rollout_logits(
-                token_logits.unsqueeze(0),
-                mask,
-                aggregation,
-                pooling.top_k,
-                pooling.ema_alpha,
-                rolling_positions,
-            )
+            if aggregation == "rolling_mean_max" and example.token_positions:
+                pooled = aggregate_position_window_logits(
+                    token_logits,
+                    example.token_positions,
+                    pooling.rolling_window_original_tokens,
+                ).unsqueeze(0)
+            else:
+                pooled = aggregate_rollout_logits(
+                    token_logits.unsqueeze(0),
+                    mask,
+                    aggregation,
+                    pooling.top_k,
+                    pooling.ema_alpha,
+                    rolling_positions,
+                )
             rows.append(pooled[0].cpu().numpy())
     return np.stack(rows)
+
+
+def aggregate_position_window_logits(
+    token_logits: Any,
+    token_positions: tuple[int, ...],
+    window_original_tokens: int,
+) -> Any:
+    """Take max over sampled-point means in fixed original-token windows."""
+    import torch
+
+    if token_logits.ndim != 2:
+        raise ValueError("Position-window logits must have shape [tokens, layers]")
+    if len(token_positions) != token_logits.shape[0]:
+        raise ValueError("Token positions do not align with position-window logits")
+    if window_original_tokens <= 0:
+        raise ValueError("Position-window width must be positive")
+    if any(
+        right <= left for left, right in zip(token_positions, token_positions[1:])
+    ):
+        raise ValueError("Token positions must be strictly increasing")
+    if token_positions[-1] - token_positions[0] < window_original_tokens - 1:
+        return token_logits.mean(dim=0)
+    rows = []
+    start = 0
+    for end, end_position in enumerate(token_positions):
+        if end_position - token_positions[0] < window_original_tokens - 1:
+            continue
+        minimum_position = end_position - window_original_tokens + 1
+        while token_positions[start] < minimum_position:
+            start += 1
+        rows.append(token_logits[start : end + 1].mean(dim=0))
+    if not rows:
+        raise AssertionError("Position-window aggregation produced no windows")
+    return torch.stack(rows).max(dim=0).values
 
 
 def _fit_layerwise(
@@ -656,6 +702,7 @@ def _select_layer_examples(
                 label=example.label,
                 values=example.values[:, position : position + 1, :],
                 layer_indices=(layer_index,),
+                token_positions=example.token_positions,
             )
         )
     return selected
@@ -690,6 +737,7 @@ def _write_frozen_artifact(
     selected: dict[str, Any],
     config: ProbeRecoveryConfig,
     token_stride: int,
+    token_sampling: str,
 ) -> None:
     directory.mkdir(parents=True, exist_ok=False)
     weights_path = directory / "weights.npz"
@@ -719,6 +767,7 @@ def _write_frozen_artifact(
         "training_task_ids_sha256": task_hash,
         "training_data": "a0_natural_train_plus_validation",
         "token_stride": token_stride,
+        "token_sampling": token_sampling,
         "tokens_per_rollout": config.training.tokens_per_rollout,
         "top_k": config.pooling.top_k,
         "ema_alpha": config.pooling.ema_alpha,

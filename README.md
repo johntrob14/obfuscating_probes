@@ -23,8 +23,8 @@ PYTHONPATH=src python scripts/06_phase0_adherence.py \
   --source-rollouts path/to/generated_rollouts.jsonl \
   --stage all
 PYTHONPATH=src python scripts/07_probe_recovery.py \
-  --config configs/probe_recovery.yaml \
-  --stage select
+  --config configs/probe_recovery_whole_cot.yaml \
+  --stage all
 pytest -q
 ```
 
