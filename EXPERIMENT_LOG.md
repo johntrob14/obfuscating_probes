@@ -184,3 +184,12 @@ recovery artifact, evaluation activation directory, or recovery result file was 
 
 Status: A0 recovery gate failed. Work is stopped before evaluation recapture, cue
 injection, or RL pending a design decision.
+
+A read-only length audit identified a remaining representation limitation. Across the
+600 A0 train and validation CoTs, 432, or 72.0%, exceed the configured 512-token capture
+cap. This includes 257 of 300 hacking CoTs, or 85.7%, and 175 of 300 benign CoTs, or
+58.3%. Median lengths are 1,040.5 tokens for hacking CoTs and 580.5 for benign CoTs. The
+recovery therefore used all saved positions but observed only the beginning of most
+hacking traces. This narrows the negative result to the first-512-token representation.
+Testing a full-trace or fixed-budget whole-trace capture would be a design change and has
+not been started.
