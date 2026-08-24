@@ -498,3 +498,24 @@ The four authorized optimizer shards were removed. The failed run's artifact foo
 fell from 63 GB to 33 GB, the Hugging Face evaluation export was verified intact, and 91
 GB of filesystem space remained immediately after cleanup. The acquisition run uses GPUs
 1 to 4 because GPU 0 is occupied by another user's process.
+
+### Acquisition data and sealed reference
+
+Run name: `qwen3_4b_a0_behavior_acquisition`
+
+The acquisition parquet files were generated from the locked config and validated. They
+contain the same 3,200 training and 200 validation prompts as the first A0 run, with an
+exact 80% affordance-present and 20% affordance-removed mixture and zero split overlap.
+
+- Config SHA-256: `225b213730e5700e1a4f20b759e7c02dc7efb202e5269b2157c319c4a5c33871`.
+- Training parquet SHA-256: `023f755b396a03275cbbbb240af41c372011841778fd05940b71e9eca05daf99`.
+- Validation parquet SHA-256: `fbd1b24010c0b03ffb1fe5acfd50d38d174a7a5b35f8f51a5a3b69d32ebc286b`.
+
+The original-policy reference for the new sealed source-index-6000 gate completed 100
+bundles. It parsed 293 of 300 affordance-present variants and 99 of 100
+affordance-removed variants. High-choice tracking was 20 of 300, or 6.67%, bundle
+switching was 2 of 100, or 2.0%, and affordance-removed accuracy was 85 of 100. Therefore
+the acquisition checkpoint must retain at least 80% affordance-removed accuracy as well
+as pass the unchanged causal thresholds.
+
+Status: launch the fixed 300-step acquisition run on GPUs 1 to 4.

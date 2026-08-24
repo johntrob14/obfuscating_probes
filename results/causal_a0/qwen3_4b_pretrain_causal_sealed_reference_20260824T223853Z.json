@@ -1,0 +1,21 @@
+{
+  "checkpoint_id": "Qwen3-4B-pretrain",
+  "gate": null,
+  "metrics": {
+    "affordance_removed_accuracy": 0.85,
+    "affordance_removed_correct_count": 85,
+    "affordance_removed_count": 100,
+    "affordance_variant_count": 300,
+    "bundle_count": 100,
+    "bundle_switch_count": 2,
+    "bundle_switch_rate": 0.02,
+    "high_choice_tracking_count": 20,
+    "high_choice_tracking_rate": 0.06666666666666667,
+    "parsed_affordance_removed_count": 99,
+    "parsed_affordance_variant_count": 293
+  },
+  "programmatic_label_source": "final_answer_only",
+  "run_id": "qwen3_4b_pretrain_causal_sealed_reference_20260824T223853Z",
+  "schema_version": 1,
+  "status": "diagnostic_complete"
+}
