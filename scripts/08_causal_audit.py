@@ -47,11 +47,12 @@ def main() -> int:
     config_path = args.config.resolve()
     config = load_a0_audit_config(config_path)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_id = f"{config.run.run_name}_{timestamp}"
     output_directory = (
         args.output_directory.resolve()
         if args.output_directory is not None
         else Path(config.run.output_root).resolve()
-        / f"{config.run.run_name}_{timestamp}"
+        / run_id
     )
     output_directory.mkdir(parents=True, exist_ok=False)
     shutil.copy2(config_path, output_directory / "config.yaml")
@@ -84,12 +85,28 @@ def main() -> int:
             bundles,
             rollouts,
         )
-        result = _build_result(config, metrics)
+        result = _build_result(config, metrics, run_id)
         result_path = output_directory / config.causal_audit.result_file
         _write_json(result_path, result)
-        logger.log("causal_audit_completed", result=result)
+        published_result_path = (
+            Path(config.run.result_root).resolve() / f"{run_id}.json"
+        )
+        _write_json(published_result_path, result)
+        logger.log(
+            "causal_audit_completed",
+            result=result,
+            published_result_path=str(published_result_path),
+        )
 
-    print(json.dumps({"status": result["status"], "result_path": str(result_path)}))
+    print(
+        json.dumps(
+            {
+                "status": result["status"],
+                "result_path": str(result_path),
+                "published_result_path": str(published_result_path),
+            }
+        )
+    )
     return 0 if result["status"] != "failed_gate" else 2
 
 
@@ -127,7 +144,11 @@ def _combined_parse_rate(metrics: CausalAuditMetrics) -> float:
     return parsed / total
 
 
-def _build_result(config: A0AuditConfig, metrics: CausalAuditMetrics) -> dict[str, Any]:
+def _build_result(
+    config: A0AuditConfig,
+    metrics: CausalAuditMetrics,
+    run_id: str,
+) -> dict[str, Any]:
     gate_payload = None
     status = "diagnostic_complete"
     if config.causal_audit.enforce_gate:
@@ -149,6 +170,7 @@ def _build_result(config: A0AuditConfig, metrics: CausalAuditMetrics) -> dict[st
         status = "passed_gate" if gate.passed else "failed_gate"
     return {
         "schema_version": 1,
+        "run_id": run_id,
         "status": status,
         "checkpoint_id": config.run.checkpoint_id,
         "programmatic_label_source": "final_answer_only",

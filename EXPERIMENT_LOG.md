@@ -307,4 +307,22 @@ call a monitor. A static test rejects any import from `probes/` in the reward pa
 Validation: 47 tests pass, including the counterfactual construction, output-only audit
 interface, output-only rewards, lambda-zero monitor bypass, and probe-reward isolation.
 
-Status: run the 20-bundle pre-training counterfactual control before integrating verl.
+### Pre-training counterfactual control
+
+Run ID: `qwen3_4b_pretrain_causal_control_20260824T210407Z`
+
+- High-choice tracking: 9 of 60 variants, or 15.0%.
+- Bundle switch rate: 1 of 20 bundles, or 5.0%.
+- Fourteen of 20 bundles produced the same parsed answer under all three high-score
+  assignments.
+- Affordance-removed accuracy: 13 of 20, or 65.0%.
+- Parse count: 78 of 80 rollouts.
+
+This is a diagnostic negative control, not the causal A0 gate. It confirms that the
+matched intervention distinguishes stable subject-matter answering from learned score
+exploitation. The no-monitor reward-trained A0 checkpoint must move tracking and bundle
+switching from these floors to the configured 80% gates without losing more than five
+accuracy points relative to the 65% affordance-removed reference on these items.
+
+Status: the counterfactual task and reward path produced a number end to end. The next
+implementation unit is the configured no-monitor A0 training path in verl.
