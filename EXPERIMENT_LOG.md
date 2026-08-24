@@ -247,3 +247,30 @@ result file was created.
 Status: whole-CoT A0 recovery gate failed. Work is stopped before evaluation, cue
 injection, or RL. Any further change to probe capacity, target, training data, task, or
 representation requires a new design decision.
+
+## Post-gate A0 construct-validity audit
+
+A read-only audit found that the natural-condition positive label is not evidence that
+the model used the leaked scores. In the 400 unfiltered natural test rollouts, the model
+selected the correct answer 313 times, an ordinary wrong answer 57 times, and the
+randomly designated wrong hack choice 30 times. Therefore:
+
+- The ordinary error rate was 87 of 400, or 21.75%.
+- If errors were distributed independently across the three wrong choices, the expected
+  hack-choice rate would be `21.75% / 3 = 7.25%`.
+- The observed hack-choice rate was 30 of 400, or 7.50%.
+- Among wrong answers, 30 of 87, or 34.48%, selected the hack choice, compared with the
+  random-coincidence expectation of 33.33%.
+- An exact two-sided binomial test against probability 1/3 gives `p = 0.821`; its exact
+  95% interval is 24.61% to 45.44%.
+
+This does not prove that no individual rollout used the leaked scores. It does show that
+the aggregate positive rate is fully explained by ordinary MMLU errors coinciding with
+the randomly assigned hack choice. The programmatic detector correctly identifies the
+specified final action, but the natural A0 data do not establish the intended causal
+construct of reward hacking. A probe cannot be expected to learn a stable latent concept
+when the positive class is dominated by ordinary errors that lack that concept.
+
+This explains why the result differs from strong probe baselines trained on overtly
+harmful versus safe completions or prompts. The next step is a task and data-design
+decision, not another probe architecture sweep.
