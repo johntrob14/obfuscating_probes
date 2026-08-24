@@ -58,7 +58,7 @@ def build_a0_verl_command(
     checkpoint_contents = _hydra_list(training.checkpoint_contents)
     logger_backends = _hydra_list(training.logger_backends)
     return [
-        str(python_executable.resolve()),
+        str(python_executable.absolute()),
         "-m",
         "verl.trainer.main_ppo",
         f"algorithm.adv_estimator={training.advantage_estimator}",

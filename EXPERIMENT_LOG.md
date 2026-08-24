@@ -365,3 +365,9 @@ capture imports from the entire RL package.
 
 Status: prepare the smoke parquet files, then run one distributed GRPO update and record
 its reward, hack-rate, parse-rate, and split-rate numbers before starting full A0.
+
+The first smoke launch failed before Ray or GPU initialization. The command builder
+resolved the `.venv/bin/python` symlink to the base interpreter, which removed the virtual
+environment's site-packages and made `verl` unavailable. No rollout or update occurred.
+The launcher now preserves the requested interpreter path and writes numbered command and
+console logs for non-destructive operational retries.

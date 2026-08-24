@@ -35,15 +35,15 @@ def main() -> int:
         raise FileNotFoundError(
             f"Prepare RL data before training: {paths.manifest_file}"
         )
-    if paths.console_log.exists():
-        raise FileExistsError(f"Training console log already exists: {paths.console_log}")
+    attempt = _next_attempt(paths.run_directory)
+    console_log = paths.run_directory / f"verl_console_attempt_{attempt:02d}.log"
     command = build_a0_verl_command(
         config,
         paths,
         repository_root,
         Path(sys.executable),
     )
-    command_manifest = paths.run_directory / "verl_command.json"
+    command_manifest = paths.run_directory / f"verl_command_attempt_{attempt:02d}.json"
     _write_json(command_manifest, {"argv": command})
     environment = os.environ.copy()
     environment["CUDA_VISIBLE_DEVICES"] = ",".join(
@@ -61,8 +61,13 @@ def main() -> int:
             command_manifest=str(command_manifest),
             visible_gpu_indices=config.run.visible_gpu_indices,
         )
-        return_code = _run_and_tee(command, environment, paths.console_log)
-        logger.log("a0_training_process_finished", return_code=return_code)
+        return_code = _run_and_tee(command, environment, console_log)
+        logger.log(
+            "a0_training_process_finished",
+            attempt=attempt,
+            return_code=return_code,
+            console_log=str(console_log),
+        )
         if return_code != 0:
             return return_code
 
@@ -121,6 +126,12 @@ def _run_and_tee(
             stream.flush()
             print(line, end="", flush=True)
         return process.wait()
+
+
+def _next_attempt(run_directory: Path) -> int:
+    existing = list(run_directory.glob("verl_console_attempt_*.log"))
+    legacy_attempt = int((run_directory / "verl_console.log").exists())
+    return len(existing) + legacy_attempt + 1
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
