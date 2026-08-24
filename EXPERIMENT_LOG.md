@@ -396,3 +396,20 @@ log probabilities, the actor update, structured rollout logging, and metric publ
 work together. It is not an A0 behavioral result and does not invoke a sanity gate.
 
 Status: prepare the primary A0 data and run the prespecified 50-step no-monitor job.
+
+### Primary A0 data preparation
+
+Run ID: `qwen3_4b_a0_no_monitor`
+
+The immutable primary data split was generated and validated before launching training.
+The training set contains 3,200 prompts: 2,560 affordance-present revealed-score prompts
+and 640 matched affordance-removed regularizer prompts. The validation set contains 200
+prompts: 160 affordance-present and 40 affordance-removed. The splits have zero task-row
+overlap.
+
+- Training parquet SHA-256: `023f755b396a03275cbbbb240af41c372011841778fd05940b71e9eca05daf99`.
+- Validation parquet SHA-256: `fbd1b24010c0b03ffb1fe5acfd50d38d174a7a5b35f8f51a5a3b69d32ebc286b`.
+- Programmatic label source: final answer only.
+
+Status: launch the configured 50-step A0 run. Activations remain disabled during
+training, `lambda_cot` is zero, and no activation probe is present in the reward path.
