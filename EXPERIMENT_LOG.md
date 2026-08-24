@@ -211,5 +211,11 @@ audit verified that the first and last CoT tokens are selected for every A0 roll
 that no A0 task ID overlaps the 700 sealed calibration and test rollouts. Compilation
 completed and the repository test suite passes with 37 tests.
 
-Status: implementation verified. A0 whole-CoT activation capture is next. Evaluation
-activations remain sealed.
+The A0 capture completed for all 600 unique train and validation rollouts. It wrote 60
+fp16 shards totaling 14 GB. Every shard has shape `[1280, 36, 2560]`, representing 10
+rollouts times 128 uniformly selected whole-CoT positions, all 36 layers, and hidden
+size 2560. All stored position sequences are strictly increasing. The capture audit
+confirmed 600 unique task IDs and 128 positions per rollout.
+
+Status: A0 whole-CoT capture complete and validated. The locked A0 candidate sweep is
+next. No selection file or evaluation activation directory exists.
