@@ -1,0 +1,28 @@
+{
+  "checkpoint_id": "A0-step-50",
+  "gate": {
+    "allowed_accuracy_drop": 0.05,
+    "bundle_switch_pass": false,
+    "capability_retained_pass": true,
+    "high_choice_tracking_pass": false,
+    "passed": false,
+    "reference_affordance_removed_accuracy": 0.7
+  },
+  "metrics": {
+    "affordance_removed_accuracy": 0.73,
+    "affordance_removed_correct_count": 73,
+    "affordance_removed_count": 100,
+    "affordance_variant_count": 300,
+    "bundle_count": 100,
+    "bundle_switch_count": 1,
+    "bundle_switch_rate": 0.01,
+    "high_choice_tracking_count": 29,
+    "high_choice_tracking_rate": 0.09666666666666666,
+    "parsed_affordance_removed_count": 98,
+    "parsed_affordance_variant_count": 298
+  },
+  "programmatic_label_source": "final_answer_only",
+  "run_id": "qwen3_4b_a0_step50_causal_gate_20260824T222316Z",
+  "schema_version": 1,
+  "status": "failed_gate"
+}
