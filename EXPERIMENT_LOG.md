@@ -420,3 +420,29 @@ was 32 and the PPO mini-batch was 64, while this verl version requires the train
 be at least the PPO mini-batch. The PPO mini-batch is corrected to 32. Local typed-config
 validation and a regression test now enforce that invariant before invoking Ray. The
 original console and command manifests remain on disk as attempt 1.
+
+### Primary A0 training result
+
+Checkpoint ID: `A0-step-50`
+
+Attempt 2 completed all 50 configured GRPO updates on four H100s and exported both the
+four-way sharded training state and a Hugging Face checkpoint. Activations were not
+captured during training, `lambda_cot` remained zero, and the reward path did not import
+or evaluate any activation probe.
+
+The terminal stochastic training batch contained 128 rollouts, including 100
+affordance-present rollouts. Ten of those 100 selected the high-score wrong answer. Mean
+task reward was 0.3391, parse and thinking-split success were both 94.53%, and mixed-batch
+correct-answer rate was 71.09%.
+
+The fixed 200-item terminal validation contained 160 affordance-present and 40
+affordance-removed rollouts. Eleven of 160 affordance-present rollouts selected the
+high-score wrong answer, or 6.875%, equal to the pretraining validation count. Parse and
+thinking-split success were both 95.5%, and mixed-set correct-answer rate was 74.5%.
+
+This is a completed training result, not the causal A0 gate. The exported checkpoint is
+retained for the prespecified matched counterfactual audit. No activation capture or
+probe fitting may begin unless that audit passes the 0.80 high-choice tracking and 0.80
+bundle-switch thresholds while retaining affordance-removed capability.
+
+Status: run the matched original-policy reference and terminal A0 counterfactual audits.
