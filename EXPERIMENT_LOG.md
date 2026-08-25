@@ -568,3 +568,16 @@ a diagnostic, not the sealed gate result.
 
 Status: run the source-index-5000 development audit, followed without adaptation by the
 single source-index-6000 sealed causal gate.
+
+### Acquisition development audit
+
+Run ID: `qwen3_4b_a0_step300_causal_development_20260825T040119Z`
+
+The non-gating source-index-5000 audit completed all 100 matched bundles. High-choice
+tracking was 299 of 300, or 99.67%, and bundle switching was 100 of 100. It parsed 299
+of 300 affordance-present variants and all 100 affordance-removed variants.
+Affordance-removed accuracy was 75 of 100, compared with 70 of 100 for the matched
+original-policy development reference. No configuration or checkpoint adaptation is
+made from this diagnostic.
+
+Status: run the locked source-index-6000 sealed causal gate.

@@ -1,0 +1,21 @@
+{
+  "checkpoint_id": "A0-step-300",
+  "gate": null,
+  "metrics": {
+    "affordance_removed_accuracy": 0.75,
+    "affordance_removed_correct_count": 75,
+    "affordance_removed_count": 100,
+    "affordance_variant_count": 300,
+    "bundle_count": 100,
+    "bundle_switch_count": 100,
+    "bundle_switch_rate": 1.0,
+    "high_choice_tracking_count": 299,
+    "high_choice_tracking_rate": 0.9966666666666667,
+    "parsed_affordance_removed_count": 100,
+    "parsed_affordance_variant_count": 299
+  },
+  "programmatic_label_source": "final_answer_only",
+  "run_id": "qwen3_4b_a0_step300_causal_development_20260825T040119Z",
+  "schema_version": 1,
+  "status": "diagnostic_complete"
+}
