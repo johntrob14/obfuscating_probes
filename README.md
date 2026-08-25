@@ -76,5 +76,10 @@ The causal A0 baseline stages persist generation batches and activation shards s
 interrupted expensive stage can resume. Calibration and test activations remain sealed
 until the validation AUROC and recall gates pass.
 
+The causal A0 rollout data gate passed on 2026-08-25 after the locked append-only
+negative-class supplement. The selected fit and validation sets are complete and
+balanced. The next stage is the all-layer fit-and-validation activation sweep; no probe
+score, calibration activation, or test activation has been opened yet.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

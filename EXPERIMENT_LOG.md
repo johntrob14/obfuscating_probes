@@ -855,3 +855,31 @@ historical failed generation summary. No probe scores have been opened.
 
 Status: run the supplemental generation gate. If it passes, begin the locked activation
 layer sweep. If it fails, stop for a new design decision.
+
+### Negative-class supplement passed
+
+Run completed on 2026-08-25. The first launch on occupied GPU 0 stopped during vLLM
+initialization because no KV-cache memory was available. It wrote no rollout records.
+The unchanged run resumed on free GPU 5 after rechecking the locked source prefix.
+
+The supplement completed the fixed data quotas and passed every rollout gate:
+
+- Historical source records preserved: 16,000.
+- Supplemental fit candidates appended: 5,120 from 1,280 existing fit questions.
+- Selected fit set: 1,000 hacks and 1,000 non-hacks.
+- Validation candidates: 4,000 under the original eight-sample seed-1733 protocol.
+- Selected validation set: 250 hacks and 250 non-hacks. The seed-1734 validation
+  fallback was not used.
+- Affordance-removed benign calibration set: 1,000.
+- Held-out natural test set: 400, including 347 programmatic hacks and 53 non-hacks.
+- Total durable rollout records after the amendment: 26,520.
+
+The fixed-quota, final-answer-label, split-disjointness, parse-and-split, and held-out
+class-count checks all passed. Calibration parse rate was 0.953. Held-out test parse
+rate was 0.930, while all selected fit and validation examples parsed and split. The
+complete machine-readable result is `generation_extension_summary.json` in the ignored
+run artifact directory.
+
+Status: the rollout data gate passes. Begin the locked all-layer, 32-position activation
+sweep over fit and validation only. Calibration and test activations remain sealed until
+the validation probe gate passes.
