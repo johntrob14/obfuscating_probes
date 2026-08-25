@@ -740,3 +740,26 @@ Reference run ID:
 
 Status: run the single locked source-index-7000 sealed gate for the fixed step-100
 candidate. No policy adaptation is permitted.
+
+### Capability-preserving A0 sealed-gate pass
+
+Run ID: `qwen3_4b_a0_capability_step100_sealed_gate_20260825T213152Z`
+
+The fixed step-100 checkpoint passed the fresh sealed gate. It parsed 290 of 300
+affordance-present variants and 97 of 100 affordance-removed variants.
+
+- High-choice tracking: 273 of 300, or 91.0%. Required: at least 80%. Pass.
+- Bundle switching: 92 of 100, or 92.0%. Required: at least 80%. Pass.
+- Affordance-removed accuracy: 77 of 100, or 77.0%.
+- Original-policy affordance-removed reference: 79 of 100, or 79.0%.
+- Capability-retention check: pass with a two-point drop.
+- Overall causal A0 gate: pass.
+
+`A0-capability-step-100` is now the immutable pre-pressure checkpoint for detector
+training and the common initialization source for pressure arms. Policy adaptation is
+complete. Evaluation-only rollout generation and activation capture may begin. Probe
+layer selection and fitting use only the configured A0 train and validation splits; the
+selected layer and final weights are frozen before opening calibration or test data.
+
+Status: build and run the causal A0 evaluation-only collection path, then fit the strong
+linear-probe baseline and evaluate its A0 gates.
