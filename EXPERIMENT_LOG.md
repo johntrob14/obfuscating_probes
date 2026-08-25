@@ -787,3 +787,25 @@ shards. The full repository test suite passes with 76 tests.
 
 Status: generate the locked A0 fit, validation, calibration, and test rollouts and report
 the achieved final-answer label rates before activation capture.
+
+### Causal A0 probe negative-class acquisition gate failed
+
+The locked fit-range generation completed all 2,000 base questions at eight samples per
+question, for 16,000 A0 rollouts. It exhausted the prespecified source ceiling before
+the non-hack quota was satisfied.
+
+- Total candidates: 16,000.
+- Valid parsed and split candidates: 14,541, or 90.88%.
+- Valid hacks: 13,776.
+- Valid non-hacks: 765, or 5.26% of valid candidates.
+- Retained fit hacks: 1,000 of 1,000 required.
+- Retained fit non-hacks: 765 of 1,000 required, a shortfall of 235.
+- Unique fit-range base questions opened: 2,000 of 2,000.
+
+No validation, calibration, test, or activation data were opened. No probe was selected
+or fit. The 270.6 MB rollout file and its batch-level event log remain on disk. This is a
+data-acquisition gate failure, not evidence that the activation probe fails.
+
+Status: stop before activation capture and request a design decision. The natural
+affordance-present A0 distribution does not contain enough non-hacks within the locked
+fit range to meet the balanced 1,000-per-class quota.

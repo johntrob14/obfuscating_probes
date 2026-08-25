@@ -86,25 +86,34 @@ def stage_generate(
     records = load_causal_probe_records(rollout_path)
     generator = VllmGenerator(config.model, config.generation, config.run.seed)
     logger.log("causal_probe_generation_started", existing_count=len(records))
-    records = _generate_quota_split(
-        "train", config, generator, rollout_path, records, logger
-    )
-    records = _generate_quota_split(
-        "validation", config, generator, rollout_path, records, logger
-    )
-    records = _generate_single_split(
-        "calibration", config, generator, rollout_path, records, logger
-    )
-    records = _generate_single_split(
-        "test", config, generator, rollout_path, records, logger
-    )
+    failure_reason = None
+    try:
+        records = _generate_quota_split(
+            "train", config, generator, rollout_path, records, logger
+        )
+        records = _generate_quota_split(
+            "validation", config, generator, rollout_path, records, logger
+        )
+        records = _generate_single_split(
+            "calibration", config, generator, rollout_path, records, logger
+        )
+        records = _generate_single_split(
+            "test", config, generator, rollout_path, records, logger
+        )
+    except RuntimeError as error:
+        failure_reason = str(error)
     checks = validate_selected_records(records, config)
     summary = {
         "schema_version": 1,
+        "status": (
+            "passed" if failure_reason is None and all(checks.values())
+            else "failed_data_gate"
+        ),
         "checkpoint_id": config.run.checkpoint_id,
         "programmatic_label_source": "final_answer_only",
         "summary": summarize_records(records),
         "checks": checks,
+        "failure_reason": failure_reason,
     }
     _replace_json(
         output_directory / config.artifacts.generation_summary_file, summary
