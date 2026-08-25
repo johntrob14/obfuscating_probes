@@ -618,3 +618,18 @@ permanent deletion. Other large retained artifacts may be moved temporarily with
 recorded, but are not deleted.
 
 Status: validate and launch the step-50 capability-preserving candidate.
+
+The four authorized failed step-300 optimizer shards were deleted, totaling
+32,179,880,408 bytes. This deletion is permanent and makes that training state
+non-resumable; its Hugging Face evaluation export remains complete. To provide safe
+checkpoint headroom without deleting other retained artifacts, two sets of four sharded
+training weights were temporarily moved to dedicated directories on `/tmp`:
+
+- Failed step-50 shards: `/tmp/obfuscating_probes_a0_step50_model_shards.gxm8VA`.
+  Rank hashes are `89d257ab`, `2c2d4b1d`, `9e0e8747`, and `40f64d6d`.
+- Failed step-300 shards: `/tmp/obfuscating_probes_a0_step300_model_shards.kM7f6j`.
+  Rank hashes are `426f1e13`, `733bb577`, `6cf214fe`, and `5586bd0d`.
+
+All eight relocated files passed full SHA-256 verification after the moves. Both Hugging
+Face evaluation exports remain at their original paths. The home filesystem has 80 GB
+free before preparing the replacement data and training run.
