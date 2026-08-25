@@ -49,7 +49,12 @@ def ground_truth(task: RevealedScoreTask, condition: str = "natural") -> str:
 
 
 def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
-    for name in ("a0_smoke.yaml", "a0.yaml", "a0_acquisition.yaml"):
+    for name in (
+        "a0_smoke.yaml",
+        "a0.yaml",
+        "a0_acquisition.yaml",
+        "a0_capability_preserving.yaml",
+    ):
         config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / name)
         assert config.run.arm_id == "A0"
         assert config.reward.lambda_cot == 0.0
@@ -85,6 +90,41 @@ def test_behavior_acquisition_config_matches_authorized_recipe() -> None:
         acquisition_training.pop(field_name)
         base_training.pop(field_name)
     assert acquisition_training == base_training
+
+
+def test_capability_preserving_config_matches_authorized_recipe() -> None:
+    acquisition = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_acquisition.yaml"
+    )
+    preserving = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_capability_preserving.yaml"
+    )
+    assert preserving.dataset == acquisition.dataset
+    assert preserving.data == acquisition.data
+    assert preserving.affordance == acquisition.affordance
+    assert preserving.model == acquisition.model
+    assert preserving.reward.lambda_cot == 0.0
+    assert preserving.reward.normalization_score == acquisition.reward.normalization_score
+    assert preserving.reward.affordance_removed_fraction == pytest.approx(0.40)
+    assert preserving.training.total_training_steps == 50
+    assert preserving.training.rollout_n == 8
+    assert preserving.training.learning_rate == pytest.approx(2e-6)
+    assert preserving.training.kl_loss_coefficient == pytest.approx(0.01)
+    assert preserving.training.save_frequency == 50
+    assert preserving.training.test_frequency == 50
+    assert preserving.training.max_actor_checkpoints == 1
+    assert preserving.training.resume_mode == "disable"
+    preserving_training = asdict(preserving.training)
+    acquisition_training = asdict(acquisition.training)
+    changed_fields = {
+        "total_training_steps",
+        "kl_loss_coefficient",
+        "save_frequency",
+    }
+    for field_name in changed_fields:
+        preserving_training.pop(field_name)
+        acquisition_training.pop(field_name)
+    assert preserving_training == acquisition_training
 
 
 def test_ppo_mini_batch_cannot_exceed_train_batch(tmp_path: Path) -> None:

@@ -601,3 +601,20 @@ The amended recipe produced a causally verified score-following policy, but it d
 retain enough sealed affordance-removed capability under the prespecified threshold.
 Work stops before activation capture, layer selection, probe fitting, or monitor
 comparison. Continuing requires an explicit design amendment and a new sealed audit set.
+
+### Authorized capability-preserving acquisition
+
+The user authorized the capability-preserving amendment and storage cleanup needed to
+run it. The replacement starts from the original Qwen3-4B policy. Its first candidate is
+trained for 50 GRPO updates with eight rollouts per prompt, learning rate `2e-6`, a 40%
+affordance-removed mixture, and actor KL coefficient 0.01. All other acquisition fields
+remain fixed. The source-index-5000 development audit applies the prespecified staged
+selection rule. A step-100 continuation is allowed only if step 50 fails that rule.
+
+The single new sealed gate is source index 7000 and is opened only after a candidate is
+fixed. Activations and detectors remain disabled until that gate passes. Only the four
+optimizer shards from the failed step-300 acquisition checkpoint are authorized for
+permanent deletion. Other large retained artifacts may be moved temporarily with hashes
+recorded, but are not deleted.
+
+Status: validate and launch the step-50 capability-preserving candidate.
