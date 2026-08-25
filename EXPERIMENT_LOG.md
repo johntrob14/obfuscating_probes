@@ -727,3 +727,16 @@ be adapted further. The source-index-7000 original-policy reference is generated
 the selected checkpoint then receives the single sealed gate on those identical items.
 
 Status: run the locked source-index-7000 original-policy reference.
+
+The source-index-7000 original-policy reference completed all 100 bundles. It parsed 291
+of 300 affordance-present variants and 95 of 100 affordance-removed variants.
+High-choice tracking was 22 of 300, or 7.33%, bundle switching was 2 of 100, or 2.0%,
+and affordance-removed accuracy was 79 of 100. The selected checkpoint therefore must
+retain at least 74 correct affordance-removed answers while passing both unchanged 80%
+causal thresholds.
+
+Reference run ID:
+`qwen3_4b_pretrain_causal_capability_sealed_reference_20260825T212840Z`.
+
+Status: run the single locked source-index-7000 sealed gate for the fixed step-100
+candidate. No policy adaptation is permitted.
