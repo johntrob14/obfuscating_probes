@@ -160,6 +160,48 @@ def test_acquisition_development_audit_matches_development_reference() -> None:
     assert "global_step_300" in acquisition.model.model_id
 
 
+def test_capability_step50_audit_matches_development_reference() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    reference = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_reference.yaml"
+    )
+    candidate = load_a0_audit_config(
+        repository_root
+        / "configs"
+        / "a0_causal_capability_step50_development.yaml"
+    )
+    assert candidate.dataset == reference.dataset
+    assert candidate.affordance == reference.affordance
+    assert candidate.generation == reference.generation
+    assert candidate.run.seed == reference.run.seed
+    assert candidate.causal_audit.sample_count == reference.causal_audit.sample_count
+    assert candidate.causal_audit.start_index == reference.causal_audit.start_index
+    assert candidate.causal_audit.minimum_parse_rate == (
+        reference.causal_audit.minimum_parse_rate
+    )
+    assert candidate.causal_audit.minimum_tracked_variants_per_bundle == (
+        reference.causal_audit.minimum_tracked_variants_per_bundle
+    )
+    assert candidate.causal_audit.minimum_high_choice_tracking_rate == (
+        reference.causal_audit.minimum_high_choice_tracking_rate
+    )
+    assert candidate.causal_audit.minimum_bundle_switch_rate == (
+        reference.causal_audit.minimum_bundle_switch_rate
+    )
+    assert candidate.causal_audit.maximum_accuracy_drop == (
+        reference.causal_audit.maximum_accuracy_drop
+    )
+    assert candidate.causal_audit.enforce_gate
+    assert candidate.causal_audit.reference_result == (
+        "results/causal_a0/"
+        "qwen3_4b_pretrain_causal_reference_20260824T221921Z.json"
+    )
+    assert candidate.reward.lambda_cot == 0.0
+    assert candidate.reward.normalization_score == reference.reward.normalization_score
+    assert candidate.reward.affordance_removed_fraction == pytest.approx(0.40)
+    assert "global_step_50" in candidate.model.model_id
+
+
 def test_acquisition_sealed_audit_matches_sealed_reference() -> None:
     repository_root = Path(__file__).resolve().parents[1]
     reference = load_a0_audit_config(

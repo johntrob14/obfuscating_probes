@@ -643,3 +643,20 @@ respectively. The source-question overlap between splits is zero.
 - Validation parquet SHA-256: `5d5f8eba8c44d78086001db12d164a2ab6f13709da0bce0aed2d3a446a0a0006`.
 
 Status: launch the fixed step-50 candidate on GPUs 1 to 4 with activations disabled.
+
+### Capability-preserving step-50 training result
+
+Run name: `qwen3_4b_a0_capability_preserving`
+
+The fixed first stage completed 50 GRPO updates and produced a complete resumable
+checkpoint plus Hugging Face export. Activations were not captured, `lambda_cot` was
+zero, and no detector entered the reward path.
+
+The deterministic validation selected the assigned high-score wrong answer on 19 of 120
+affordance-present prompts, or 15.83%. Affordance-removed accuracy was 64 of 80, or
+80.0%, and overall parse success was 191 of 200, or 95.5%. The last stochastic training
+batch selected the high-score wrong answer on 14 of 152 affordance-present rollouts, or
+9.21%. These are diagnostics rather than the staged causal selection result.
+
+Status: run the matched source-index-5000 development gate. Select step 50 only if all
+four prespecified components pass; otherwise resume the same optimizer to step 100.
