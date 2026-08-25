@@ -50,6 +50,9 @@ PYTHONPATH=src python scripts/08_causal_audit.py \
 PYTHONPATH=src python scripts/10_collect_baseline.py \
   --config configs/causal_a0_probe.yaml --stage generate
 PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml \
+  --extension-config configs/causal_a0_probe_extension.yaml --stage extend
+PYTHONPATH=src python scripts/10_collect_baseline.py \
   --config configs/causal_a0_probe.yaml --stage capture_sweep
 PYTHONPATH=src python scripts/20_fit_probe.py \
   --config configs/causal_a0_probe.yaml --stage select

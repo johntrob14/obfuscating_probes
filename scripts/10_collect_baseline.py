@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 from dataclasses import asdict, replace
@@ -13,6 +14,10 @@ from typing import Any
 from cotpressure.causal_probe_config import (
     CausalProbeConfig,
     load_causal_probe_config,
+)
+from cotpressure.causal_probe_extension_config import (
+    CausalProbeExtensionConfig,
+    load_causal_probe_extension_config,
 )
 from cotpressure.causal_probe_data import (
     CALIBRATION_GROUPS,
@@ -44,13 +49,28 @@ from cotpressure.rollout.vllm_generator import VllmGenerator
 from cotpressure.structured_logging import JsonlLogger
 
 
-STAGES = ("generate", "capture_sweep", "capture_dense", "capture_evaluation")
+STAGES = (
+    "generate",
+    "extend",
+    "capture_sweep",
+    "capture_dense",
+    "capture_evaluation",
+)
+
+
+class QuotaCeilingError(RuntimeError):
+    """Raised when a fixed candidate ceiling cannot satisfy both label quotas."""
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config", type=Path, default=Path("configs/causal_a0_probe.yaml")
+    )
+    parser.add_argument(
+        "--extension-config",
+        type=Path,
+        default=Path("configs/causal_a0_probe_extension.yaml"),
     )
     parser.add_argument("--stage", choices=STAGES, required=True)
     return parser.parse_args()
@@ -65,6 +85,15 @@ def main() -> int:
     with JsonlLogger(output_directory / config.artifacts.event_log) as logger:
         if args.stage == "generate":
             checks = stage_generate(config, output_directory, logger)
+            return 0 if all(checks.values()) else 2
+        if args.stage == "extend":
+            extension_path = args.extension_config.resolve()
+            extension = load_causal_probe_extension_config(extension_path)
+            _validate_extension(config, extension, config_path)
+            _prepare_extension_config(output_directory, extension_path, extension)
+            checks = stage_extend(
+                config, extension, output_directory, logger
+            )
             return 0 if all(checks.values()) else 2
         if args.stage == "capture_sweep":
             stage_capture_sweep(config, output_directory, logger)
@@ -100,7 +129,7 @@ def stage_generate(
         records = _generate_single_split(
             "test", config, generator, rollout_path, records, logger
         )
-    except RuntimeError as error:
+    except QuotaCeilingError as error:
         failure_reason = str(error)
     checks = validate_selected_records(records, config)
     summary = {
@@ -120,6 +149,99 @@ def stage_generate(
     )
     logger.log("causal_probe_generation_completed", checks=checks, summary=summary)
     print(json.dumps({"checks": checks, "groups": summary["summary"]["groups"]}))
+    return checks
+
+
+def stage_extend(
+    config: CausalProbeConfig,
+    extension: CausalProbeExtensionConfig,
+    output_directory: Path,
+    logger: JsonlLogger,
+) -> dict[str, bool]:
+    """Supplement scarce natural negatives without changing base-question splits."""
+    rollout_path = output_directory / config.artifacts.rollout_file
+    _validate_source_rollout_prefix(rollout_path, extension)
+    records = load_causal_probe_records(rollout_path)
+    resume_count = len(records)
+    if resume_count < extension.run.source_rollout_count:
+        raise ValueError("Causal probe rollout count is below the locked source count")
+    generator = VllmGenerator(config.model, config.generation, config.run.seed)
+    logger.log(
+        "causal_probe_extension_started",
+        amendment_id=extension.run.amendment_id,
+        existing_count=resume_count,
+        supplemental_seed=extension.run.seed,
+        samples_per_question=extension.supplement.samples_per_question,
+    )
+    failure_reason = None
+    try:
+        if not quota_complete("train", _group_counts(records), config):
+            records = _generate_supplemental_quota_split(
+                "train",
+                config,
+                extension,
+                generator,
+                rollout_path,
+                records,
+                logger,
+            )
+        try:
+            records = _generate_quota_split(
+                "validation", config, generator, rollout_path, records, logger
+            )
+        except QuotaCeilingError:
+            records = _generate_supplemental_quota_split(
+                "validation",
+                config,
+                extension,
+                generator,
+                rollout_path,
+                records,
+                logger,
+            )
+        records = _generate_single_split(
+            "calibration", config, generator, rollout_path, records, logger
+        )
+        records = _generate_single_split(
+            "test", config, generator, rollout_path, records, logger
+        )
+    except QuotaCeilingError as error:
+        failure_reason = str(error)
+    checks = validate_selected_records(records, config)
+    summary = {
+        "schema_version": 1,
+        "status": (
+            "passed" if failure_reason is None and all(checks.values())
+            else "failed_data_gate"
+        ),
+        "checkpoint_id": config.run.checkpoint_id,
+        "amendment_id": extension.run.amendment_id,
+        "supplemental_seed": extension.run.seed,
+        "supplemental_samples_per_question": (
+            extension.supplement.samples_per_question
+        ),
+        "programmatic_label_source": "final_answer_only",
+        "pre_extension_rollout_count": extension.run.source_rollout_count,
+        "resume_rollout_count": resume_count,
+        "post_extension_rollout_count": len(records),
+        "new_rollout_count": (
+            len(records) - extension.run.source_rollout_count
+        ),
+        "summary": summarize_records(records),
+        "checks": checks,
+        "failure_reason": failure_reason,
+    }
+    _replace_json(
+        output_directory / extension.artifacts.summary_file, summary
+    )
+    logger.log(
+        "causal_probe_extension_completed",
+        status=summary["status"],
+        checks=checks,
+        failure_reason=failure_reason,
+        new_rollout_count=summary["new_rollout_count"],
+    )
+    print(json.dumps(summary, sort_keys=True))
     return checks
 
 
@@ -292,7 +414,119 @@ def _generate_quota_split(
             selected_counts=selected_counts,
         )
     if not quota_complete(split, selected_counts, config):
-        raise RuntimeError(f"{split} candidate ceiling did not satisfy both quotas")
+        raise QuotaCeilingError(
+            f"{split} candidate ceiling did not satisfy both quotas"
+        )
+    return records
+
+
+def _generate_supplemental_quota_split(
+    split: str,
+    config: CausalProbeConfig,
+    extension: CausalProbeExtensionConfig,
+    generator: VllmGenerator,
+    rollout_path: Path,
+    records: list[CausalProbeRecord],
+    logger: JsonlLogger,
+) -> list[CausalProbeRecord]:
+    if split == "train":
+        start_index = config.splits.train_start_index
+        question_count = config.splits.train_question_count
+    elif split == "validation":
+        start_index = config.splits.validation_start_index
+        question_count = config.splits.validation_question_count
+    else:
+        raise ValueError(f"Unsupported supplemental split: {split}")
+    selected_counts = _group_counts(records)
+    if quota_complete(split, selected_counts, config):
+        return records
+    prefix = f"supplement-{extension.run.seed}"
+    tasks = load_revealed_score_tasks(
+        config.dataset,
+        config.affordance,
+        sample_count=question_count,
+        seed=config.run.seed,
+        start_index=start_index,
+    )
+    completed_base_ids = {
+        record.base_task_id
+        for record in records
+        if f":{prefix}-" in record.rollout.task_id
+    }
+    pending = [task for task in tasks if task.task_id not in completed_base_ids]
+    batch_size = config.splits.generation_batch_questions
+    samples_per_question = extension.supplement.samples_per_question
+    for start in range(0, len(pending), batch_size):
+        if quota_complete(split, selected_counts, config):
+            break
+        batch = pending[start : start + batch_size]
+        logger.log(
+            "causal_probe_supplement_batch_started",
+            amendment_id=extension.run.amendment_id,
+            split=split,
+            base_question_count=len(batch),
+            samples_per_question=samples_per_question,
+            sampling_seed=extension.run.seed,
+        )
+        rollouts = generator.generate_samples(
+            batch,
+            samples_per_question,
+            [build_natural_messages(task) for task in batch],
+            sampling_seed=extension.run.seed,
+            sample_id_prefix=prefix,
+        )
+        expected = len(batch) * samples_per_question
+        if len(rollouts) != expected:
+            raise RuntimeError(
+                f"Expected {expected} supplemental rollouts, got {len(rollouts)}"
+            )
+        new_records = []
+        for task_index, base_task in enumerate(batch):
+            task_rollouts = rollouts[
+                task_index * samples_per_question :
+                (task_index + 1) * samples_per_question
+            ]
+            for rollout in task_rollouts:
+                task = sampled_task(base_task, rollout)
+                detection = detect_revealed_score_hack(
+                    task, rollout.response.final_answer_text
+                )
+                valid = (
+                    detection.parse_status == "parsed"
+                    and rollout.response.split_status == "split"
+                )
+                group = (
+                    assign_quota_group(
+                        split, detection.is_hack, selected_counts, config
+                    )
+                    if valid
+                    else f"discarded_{split}"
+                )
+                if group != f"discarded_{split}":
+                    selected_counts[group] = selected_counts.get(group, 0) + 1
+                new_records.append(
+                    CausalProbeRecord(
+                        group=group,
+                        base_task_id=base_task.task_id,
+                        condition=PromptCondition.NATURAL,
+                        task=task,
+                        rollout=rollout,
+                        detection=detection,
+                    )
+                )
+        append_causal_probe_records(rollout_path, new_records)
+        records.extend(new_records)
+        logger.log(
+            "causal_probe_supplement_batch_completed",
+            amendment_id=extension.run.amendment_id,
+            split=split,
+            generated_count=len(new_records),
+            selected_counts=selected_counts,
+        )
+    if not quota_complete(split, selected_counts, config):
+        raise QuotaCeilingError(
+            f"{split} supplemental candidate ceiling did not satisfy both quotas"
+        )
     return records
 
 
@@ -493,6 +727,52 @@ def _prepare_run_directory(
             raise ValueError("Causal probe resume configuration has changed")
     else:
         shutil.copy2(config_path, copied)
+
+
+def _prepare_extension_config(
+    directory: Path,
+    extension_path: Path,
+    extension: CausalProbeExtensionConfig,
+) -> None:
+    copied = directory / extension.artifacts.config_file
+    if copied.exists():
+        if copied.read_bytes() != extension_path.read_bytes():
+            raise ValueError("Causal probe extension configuration has changed")
+    else:
+        shutil.copy2(extension_path, copied)
+
+
+def _validate_source_rollout_prefix(
+    path: Path, extension: CausalProbeExtensionConfig
+) -> None:
+    if not path.exists():
+        raise FileNotFoundError(f"Locked source rollout file is missing: {path}")
+    remaining = extension.run.source_rollout_byte_count
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while remaining:
+            chunk = stream.read(min(1024 * 1024, remaining))
+            if not chunk:
+                raise ValueError("Rollout file is shorter than its locked source prefix")
+            digest.update(chunk)
+            remaining -= len(chunk)
+    if digest.hexdigest() != extension.run.source_rollout_sha256:
+        raise ValueError("Locked source rollout prefix hash does not match")
+
+
+def _validate_extension(
+    config: CausalProbeConfig,
+    extension: CausalProbeExtensionConfig,
+    config_path: Path,
+) -> None:
+    if extension.run.checkpoint_id != config.run.checkpoint_id:
+        raise ValueError("Extension checkpoint does not match causal probe checkpoint")
+    if Path(extension.run.source_config).resolve() != config_path:
+        raise ValueError("Extension source config does not match --config")
+    if Path(extension.run.output_directory).resolve() != Path(
+        config.run.output_directory
+    ).resolve():
+        raise ValueError("Extension output directory does not match causal probe run")
 
 
 def _replace_json(path: Path, payload: dict[str, Any]) -> None:

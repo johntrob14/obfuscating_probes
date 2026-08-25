@@ -1,0 +1,19 @@
+run:
+  phase: causal_a0_probe_extension
+  amendment_id: negative_class_supplement_v1
+  checkpoint_id: A0-capability-step-100
+  source_config: configs/causal_a0_probe.yaml
+  output_directory: artifacts/causal_probe/qwen3_4b_a0_capability_step100
+  seed: 1734
+  source_rollout_count: 16000
+  source_rollout_byte_count: 270597243
+  source_rollout_sha256: acaaffc477c919adf6f54440a0c448046b33a343e55735bbf8d40b3b4a34f027
+
+supplement:
+  samples_per_question: 4
+  train: true
+  validation: true
+
+artifacts:
+  config_file: config.negative_class_supplement.yaml
+  summary_file: generation_extension_summary.json

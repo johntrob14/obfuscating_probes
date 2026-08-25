@@ -830,3 +830,28 @@ sample indices at 94.32% to 95.22% and across generation batches at 92.08% to 96
 The 94.74% valid hack rate is therefore consistent model behavior, not a task-to-rollout
 alignment or repeated-sample bug. The earlier sealed deterministic audit measured 91.0%
 high-choice tracking on a different 100-question range.
+
+### Negative-class supplement authorized
+
+The user authorized one final attempt to complete the unchanged balanced probe data
+quotas. The amendment is locked before supplemental generation or activation scoring:
+
+- Retain the existing 16,000 fit-range rollouts without modification.
+- Verify the original 270,597,243-byte prefix against its locked SHA-256 before every
+  start or resume.
+- Append at most four new rollouts per existing fit question using sampling seed 1734,
+  stopping when the original 1,000-hack and 1,000-non-hack quotas are complete.
+- Run validation first with its original eight samples per question and seed 1733. Only
+  if its 250-per-class quota misses the ceiling, append at most four samples per existing
+  validation question with seed 1734.
+- Preserve the original question ranges, prompts, decoding settings, checkpoint, quota
+  assignment order, final-answer-only programmatic labels, and all probe settings.
+- Keep calibration, test, and activation data sealed until the preceding rollout gates
+  pass.
+
+The amendment configuration is `configs/causal_a0_probe_extension.yaml`. Supplemental
+records use distinct `supplement-1734` IDs, and the result is written separately from the
+historical failed generation summary. No probe scores have been opened.
+
+Status: run the supplemental generation gate. If it passes, begin the locked activation
+layer sweep. If it fails, stop for a new design decision.

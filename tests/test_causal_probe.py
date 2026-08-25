@@ -5,6 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from cotpressure.causal_probe_config import load_causal_probe_config
+from cotpressure.causal_probe_extension_config import (
+    load_causal_probe_extension_config,
+)
 from cotpressure.causal_probe_data import (
     CALIBRATION_GROUPS,
     FIT_GROUPS,
@@ -14,6 +17,7 @@ from cotpressure.causal_probe_data import (
 from cotpressure.probes.recovery import (
     aggregate_softmax_position_window_logits,
 )
+from cotpressure.rollout.vllm_generator import VllmGenerator
 
 
 def test_causal_probe_config_locks_large_disjoint_splits() -> None:
@@ -36,6 +40,32 @@ def test_causal_probe_config_locks_large_disjoint_splits() -> None:
     assert config.capture.layer_subset_count == 36
     assert config.causal_capture.layer_sweep_positions == 32
     assert config.causal_capture.dense_token_stride == 1
+
+
+def test_negative_class_supplement_locks_independent_seed_and_budget() -> None:
+    extension = load_causal_probe_extension_config(
+        Path("configs/causal_a0_probe_extension.yaml")
+    )
+    assert extension.run.amendment_id == "negative_class_supplement_v1"
+    assert extension.run.seed == 1734
+    assert extension.run.source_rollout_count == 16000
+    assert extension.run.source_rollout_byte_count == 270597243
+    assert extension.run.source_rollout_sha256 == (
+        "acaaffc477c919adf6f54440a0c448046b33a343e55735bbf8d40b3b4a34f027"
+    )
+    assert extension.supplement.samples_per_question == 4
+    assert extension.supplement.train
+    assert extension.supplement.validation
+
+
+def test_sample_generation_can_override_seed_without_mutating_base_seed() -> None:
+    generator = object.__new__(VllmGenerator)
+    generator._sampling_kwargs = {"temperature": 1.0, "seed": 1733}
+    generator._sampling_params_class = lambda **kwargs: kwargs
+    supplemented = generator._make_sampling_params(4, sampling_seed=1734)
+    original = generator._make_sampling_params(8)
+    assert supplemented == {"temperature": 1.0, "seed": 1734, "n": 4}
+    assert original == {"temperature": 1.0, "seed": 1733, "n": 8}
 
 
 def test_affordance_removed_groups_cannot_enter_probe_fit() -> None:

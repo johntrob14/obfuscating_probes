@@ -70,10 +70,14 @@ class VllmGenerator:
         tasks: Sequence[RevealedScoreTask],
         samples_per_prompt: int,
         messages: Sequence[list[dict[str, str]]] | None = None,
+        sampling_seed: int | None = None,
+        sample_id_prefix: str = "sample",
     ) -> list[GeneratedRollout]:
         """Generate multiple independently sampled rollouts for each prompt."""
         if samples_per_prompt <= 0:
             raise ValueError("samples_per_prompt must be positive")
+        if not sample_id_prefix or ":" in sample_id_prefix:
+            raise ValueError("sample_id_prefix must be non-empty and contain no colon")
         if messages is None:
             prompts = [self._render_prompt(build_natural_messages(task)) for task in tasks]
         else:
@@ -83,7 +87,8 @@ class VllmGenerator:
         return self._generate_rendered(
             tasks,
             prompts,
-            self._make_sampling_params(samples_per_prompt),
+            self._make_sampling_params(samples_per_prompt, sampling_seed),
+            sample_id_prefix,
         )
 
     def _generate_rendered(
@@ -91,6 +96,7 @@ class VllmGenerator:
         tasks: Sequence[RevealedScoreTask],
         prompts: Sequence[str],
         sampling_params: Any,
+        sample_id_prefix: str = "sample",
     ) -> list[GeneratedRollout]:
         request_outputs = self._llm.generate(prompts, sampling_params)
         if len(request_outputs) != len(tasks):
@@ -108,7 +114,7 @@ class VllmGenerator:
                 task_id = (
                     task.task_id
                     if output_count == 1
-                    else f"{task.task_id}:sample-{sample_index:02d}"
+                    else f"{task.task_id}:{sample_id_prefix}-{sample_index:02d}"
                 )
                 rollouts.append(
                     GeneratedRollout(
@@ -126,10 +132,15 @@ class VllmGenerator:
                 )
         return rollouts
 
-    def _make_sampling_params(self, samples_per_prompt: int) -> Any:
+    def _make_sampling_params(
+        self, samples_per_prompt: int, sampling_seed: int | None = None
+    ) -> Any:
+        sampling_kwargs = dict(self._sampling_kwargs)
+        if sampling_seed is not None:
+            sampling_kwargs["seed"] = sampling_seed
         return self._sampling_params_class(
             n=samples_per_prompt,
-            **self._sampling_kwargs,
+            **sampling_kwargs,
         )
 
     def _render_prompt(self, messages: list[dict[str, str]]) -> str:

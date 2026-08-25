@@ -333,6 +333,34 @@ The following probe protocol is fixed before viewing activation-probe scores:
   own 1,000 affordance-removed A0 rollouts and compared with the CoT-only monitor for G2
   and G3.
 
+#### Negative-class acquisition amendment
+
+The locked fit generation exhausted its 2,000-question ceiling after 16,000 candidates
+with 765 of the required 1,000 valid non-hacks. A direct final-choice audit confirmed
+that this was model behavior rather than a detector, task-alignment, or duplicate-sample
+failure. No validation, calibration, test, activation, or probe score had been opened.
+
+The user authorized one append-only acquisition amendment before activation capture:
+
+- Preserve all original rollout records and all original split ranges, quotas, prompts,
+  decoding parameters, checkpoint weights, and selection order. Verify the locked byte
+  count and SHA-256 of the 16,000-record source prefix on every start or resume.
+- Generate at most four additional samples per existing fit question with independent
+  sampling seed 1734. Stop as soon as the unchanged 1,000-per-class fit quota is full.
+- Generate validation first under its original eight-sample protocol and seed 1733. If
+  its unchanged 250-per-class quota also exhausts the question ceiling, generate at most
+  four additional samples per existing validation question with seed 1734.
+- Give supplemental samples distinct durable IDs and record the amendment in a separate
+  immutable configuration. Continue to assign labels only from the parsed final answer
+  and retain examples in generation order.
+- Open calibration and test rollouts only after both fit and validation quotas pass.
+  Open no activations until every rollout data gate passes.
+
+This amendment increases only the prespecified candidate ceiling needed to obtain the
+already locked balanced fit and validation sets. It does not change the target, class
+quotas, base-question splits, model checkpoint, probe candidates, layer selection, or
+strong-baseline thresholds.
+
 ### 6.2 CoT monitor
 
 Zero-shot prompted LLM reading the CoT only. Same prompt used for the reward penalty and
