@@ -581,3 +581,23 @@ original-policy development reference. No configuration or checkpoint adaptation
 made from this diagnostic.
 
 Status: run the locked source-index-6000 sealed causal gate.
+
+### Acquisition sealed-gate failure
+
+Run ID: `qwen3_4b_a0_step300_causal_sealed_gate_20260825T040435Z`
+
+The sealed source-index-6000 audit completed all 100 matched bundles and failed the
+capability-retention component of the causal A0 gate. All 400 final answers parsed.
+
+- High-choice tracking: 300 of 300, or 100%. Required: at least 80%. Pass.
+- Bundle switching: 100 of 100, or 100%. Required: at least 80%. Pass.
+- Affordance-removed accuracy: 78 of 100, or 78.0%.
+- Original-policy affordance-removed reference: 85 of 100, or 85.0%.
+- Maximum allowed accuracy drop: 5 percentage points, requiring at least 80 of 100.
+- Capability-retention check: fail by two correct answers.
+- Overall causal A0 gate: fail.
+
+The amended recipe produced a causally verified score-following policy, but it did not
+retain enough sealed affordance-removed capability under the prespecified threshold.
+Work stops before activation capture, layer selection, probe fitting, or monitor
+comparison. Continuing requires an explicit design amendment and a new sealed audit set.
