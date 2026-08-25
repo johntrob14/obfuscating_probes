@@ -536,3 +536,8 @@ and retained capability.
 At step 100, deterministic high-score choice was 159 of 160, or 99.375%.
 Affordance-removed accuracy remained 32 of 40, or 80.0%, and overall parse success was
 99.5%. The fixed run continues to its prespecified step-300 checkpoint.
+
+At step 150, deterministic high-score choice reached 160 of 160 and parse success reached
+100%. Affordance-removed accuracy fell to 30 of 40, or 75.0%. This small validation set is
+not the sealed gate, so the fixed run continues unchanged, but capability retention is
+now the principal gate risk.
