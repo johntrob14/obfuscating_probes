@@ -711,3 +711,19 @@ optimizer state.
 
 Status: run the matched source-index-5000 step-100 development gate. If it fails, the
 staged acquisition amendment is exhausted and work stops before the new sealed set.
+
+### Capability-preserving step-100 development-gate pass
+
+Run ID: `qwen3_4b_a0_capability_step100_development_20260825T212359Z`
+
+The final development candidate passed all staged requirements. High-choice tracking was
+270 of 300, or 90.0%, and bundle switching was 90 of 100, or 90.0%.
+Affordance-removed accuracy was 70 of 100, equal to the matched original-policy
+reference. It parsed 292 of 300 affordance-present variants and 98 of 100
+affordance-removed variants, for a combined parse rate of 97.5%.
+
+Step 100 is now the fixed A0 candidate. The policy, reward recipe, and checkpoint cannot
+be adapted further. The source-index-7000 original-policy reference is generated next;
+the selected checkpoint then receives the single sealed gate on those identical items.
+
+Status: run the locked source-index-7000 original-policy reference.

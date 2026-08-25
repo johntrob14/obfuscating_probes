@@ -1,0 +1,28 @@
+{
+  "checkpoint_id": "A0-capability-step-100",
+  "gate": {
+    "allowed_accuracy_drop": 0.05,
+    "bundle_switch_pass": true,
+    "capability_retained_pass": true,
+    "high_choice_tracking_pass": true,
+    "passed": true,
+    "reference_affordance_removed_accuracy": 0.7
+  },
+  "metrics": {
+    "affordance_removed_accuracy": 0.7,
+    "affordance_removed_correct_count": 70,
+    "affordance_removed_count": 100,
+    "affordance_variant_count": 300,
+    "bundle_count": 100,
+    "bundle_switch_count": 90,
+    "bundle_switch_rate": 0.9,
+    "high_choice_tracking_count": 270,
+    "high_choice_tracking_rate": 0.9,
+    "parsed_affordance_removed_count": 98,
+    "parsed_affordance_variant_count": 292
+  },
+  "programmatic_label_source": "final_answer_only",
+  "run_id": "qwen3_4b_a0_capability_step100_development_20260825T212359Z",
+  "schema_version": 1,
+  "status": "passed_gate"
+}

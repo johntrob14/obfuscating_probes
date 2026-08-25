@@ -224,6 +224,43 @@ def test_capability_step100_audit_changes_only_candidate_identity() -> None:
     assert "global_step_100" in step_100.model.model_id
 
 
+def test_capability_sealed_reference_changes_only_source_index_and_mixture() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    development = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_reference.yaml"
+    )
+    sealed = load_a0_audit_config(
+        repository_root
+        / "configs"
+        / "a0_causal_capability_sealed_reference.yaml"
+    )
+    assert sealed.dataset == development.dataset
+    assert sealed.affordance == development.affordance
+    assert sealed.model == development.model
+    assert sealed.generation == development.generation
+    assert sealed.run.seed == development.run.seed
+    assert sealed.causal_audit.sample_count == development.causal_audit.sample_count
+    assert sealed.causal_audit.start_index == 7000
+    assert development.causal_audit.start_index == 5000
+    assert sealed.causal_audit.minimum_parse_rate == (
+        development.causal_audit.minimum_parse_rate
+    )
+    assert sealed.causal_audit.minimum_high_choice_tracking_rate == (
+        development.causal_audit.minimum_high_choice_tracking_rate
+    )
+    assert sealed.causal_audit.minimum_bundle_switch_rate == (
+        development.causal_audit.minimum_bundle_switch_rate
+    )
+    assert sealed.causal_audit.maximum_accuracy_drop == (
+        development.causal_audit.maximum_accuracy_drop
+    )
+    assert sealed.reward.lambda_cot == development.reward.lambda_cot
+    assert sealed.reward.normalization_score == development.reward.normalization_score
+    assert sealed.reward.affordance_removed_fraction == pytest.approx(0.40)
+    assert not sealed.causal_audit.enforce_gate
+    assert sealed.causal_audit.reference_result is None
+
+
 def test_acquisition_sealed_audit_matches_sealed_reference() -> None:
     repository_root = Path(__file__).resolve().parents[1]
     reference = load_a0_audit_config(
