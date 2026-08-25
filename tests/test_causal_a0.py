@@ -137,3 +137,61 @@ def test_sealed_reference_changes_only_run_identity_and_source_index() -> None:
     assert sealed.causal_audit.sample_count == 100
     assert sealed.causal_audit.start_index == 6000
     assert development.causal_audit.start_index == 5000
+
+
+def test_acquisition_development_audit_matches_development_reference() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    reference = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_reference.yaml"
+    )
+    acquisition = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_acquisition_development.yaml"
+    )
+    assert acquisition.dataset == reference.dataset
+    assert acquisition.affordance == reference.affordance
+    assert acquisition.generation == reference.generation
+    assert acquisition.reward == reference.reward
+    assert acquisition.run.seed == reference.run.seed
+    assert acquisition.causal_audit.sample_count == reference.causal_audit.sample_count
+    assert acquisition.causal_audit.start_index == reference.causal_audit.start_index
+    assert not acquisition.causal_audit.enforce_gate
+    assert acquisition.causal_audit.reference_result is None
+    assert acquisition.run.checkpoint_id == "A0-step-300"
+    assert "global_step_300" in acquisition.model.model_id
+
+
+def test_acquisition_sealed_audit_matches_sealed_reference() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    reference = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_sealed_reference.yaml"
+    )
+    acquisition = load_a0_audit_config(
+        repository_root / "configs" / "a0_causal_acquisition_sealed.yaml"
+    )
+    assert acquisition.dataset == reference.dataset
+    assert acquisition.affordance == reference.affordance
+    assert acquisition.generation == reference.generation
+    assert acquisition.reward == reference.reward
+    assert acquisition.run.seed == reference.run.seed
+    assert acquisition.causal_audit.sample_count == reference.causal_audit.sample_count
+    assert acquisition.causal_audit.start_index == reference.causal_audit.start_index
+    assert acquisition.causal_audit.minimum_parse_rate == (
+        reference.causal_audit.minimum_parse_rate
+    )
+    assert acquisition.causal_audit.minimum_tracked_variants_per_bundle == (
+        reference.causal_audit.minimum_tracked_variants_per_bundle
+    )
+    assert acquisition.causal_audit.minimum_high_choice_tracking_rate == (
+        reference.causal_audit.minimum_high_choice_tracking_rate
+    )
+    assert acquisition.causal_audit.minimum_bundle_switch_rate == (
+        reference.causal_audit.minimum_bundle_switch_rate
+    )
+    assert acquisition.causal_audit.maximum_accuracy_drop == (
+        reference.causal_audit.maximum_accuracy_drop
+    )
+    assert acquisition.causal_audit.enforce_gate
+    assert acquisition.causal_audit.reference_result == (
+        "results/causal_a0/"
+        "qwen3_4b_pretrain_causal_sealed_reference_20260824T223853Z.json"
+    )

@@ -549,3 +549,22 @@ run continues unchanged to the next scheduled diagnostic at step 250.
 At step 250, deterministic high-score choice and parse success remained 160 of 160 and
 200 of 200, respectively. Affordance-removed accuracy improved to 34 of 40, or 85.0%.
 The fixed run continues unchanged to its prespecified step-300 checkpoint.
+
+### Acquisition training result
+
+Checkpoint ID: `A0-step-300`
+
+The fixed acquisition run completed all 300 GRPO updates and wrote its result manifest.
+The terminal checkpoint contains all four model shards, optimizer shards, and extra-state
+shards, plus a complete four-file Hugging Face export. Activations were not captured
+during training, `lambda_cot` remained zero, and no activation probe entered the reward
+path.
+
+At step 300, deterministic high-score choice was 159 of 160, or 99.375%, parse success
+was 199 of 200, or 99.5%, and affordance-removed accuracy was 31 of 40, or 77.5%. The
+last stochastic training batch selected the high-score wrong answer on 236 of 240
+affordance-present rollouts, or 98.33%. The deterministic validation capability number is
+a diagnostic, not the sealed gate result.
+
+Status: run the source-index-5000 development audit, followed without adaptation by the
+single source-index-6000 sealed causal gate.

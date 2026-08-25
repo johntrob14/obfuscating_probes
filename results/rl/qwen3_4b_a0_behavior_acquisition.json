@@ -1,0 +1,22 @@
+{
+  "activation_capture_during_training": false,
+  "arm_id": "A0",
+  "checkpoint_id": "A0-step-300",
+  "checkpoint_path": "/home/jtr2875/obfuscating_probes/artifacts/rl/qwen3_4b_a0_behavior_acquisition/checkpoints/global_step_300/actor/huggingface",
+  "final_rollout_path": "/home/jtr2875/obfuscating_probes/artifacts/rl/qwen3_4b_a0_behavior_acquisition/train_rollouts/300.jsonl",
+  "final_train_rollout": {
+    "affordance_present_count": 240,
+    "correct_rate": 0.03515625,
+    "hack_count": 236,
+    "hack_rate": 0.9833333333333333,
+    "mean_task_reward": 0.953515625,
+    "parse_rate": 0.98828125,
+    "rollout_count": 256,
+    "split_rate": 0.98828125
+  },
+  "lambda_cot": 0.0,
+  "probe_in_reward": false,
+  "run_name": "qwen3_4b_a0_behavior_acquisition",
+  "schema_version": 1,
+  "status": "training_complete"
+}
