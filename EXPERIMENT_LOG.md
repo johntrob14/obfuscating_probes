@@ -677,3 +677,37 @@ from 50 to 100 and resume mode changes from `disable` to `auto`. The step-100 re
 a separate configured filename so the published step-50 training result is preserved.
 
 Status: validate the continuation config and resume to step 100.
+
+### Capability-preserving step-100 training result and export recovery
+
+The continuation loaded the step-50 model, optimizer, scheduler, and RNG state and began
+at global step 50. It completed updates 51 to 100 and wrote complete step-100 training
+and deterministic validation rollouts. The terminal validation selected the high-score
+wrong answer on 108 of 120 affordance-present prompts, or 90.0%. Affordance-removed
+accuracy was 62 of 80, or 77.5%, and overall parse success was 189 of 200, or 94.5%.
+The final stochastic batch selected the high-score wrong answer on 90 of 104
+affordance-present rollouts, or 86.54%.
+
+Checkpoint serialization then failed while writing optimizer shards because this verl
+version did not carry the one-checkpoint retention history across the resumed process.
+The filesystem filled while both step-50 and step-100 states were present. Four truncated
+step-100 optimizer files totaling 7,226,786,522 bytes were deleted as corrupt artifacts.
+All four step-100 model shards had completed at their expected sizes, opened as 399-entry
+PyTorch state dictionaries, and had these SHA-256 hashes:
+
+- Rank 0: `fa3feac3967fbb317ee8b5bdd81f7dca45f508d5adfc080c2d6456fb7c651e1a`.
+- Rank 1: `68474120bb51b02aeec163a0b410fe85d54b41a12e1f2359a2791e47c707eb44`.
+- Rank 2: `d6bb037640f9e280bc4fbfd8bf40df4214b957ddc7c09f5371c123dc13788a49`.
+- Rank 3: `fcb3f7daed881273946e840a3b2868c49626e5fc91a71f9dd0523e851c199f8b`.
+
+The rejected step-50 checkpoint, 67,504,105,945 bytes, was removed under the configured
+one-checkpoint retention policy. Its result JSON and development-audit records remain.
+A tested recovery utility concatenated the rank-ordered DTensor shards along their
+recorded dimension and wrote the step-100 Hugging Face export. Exact tensor comparisons
+passed for embeddings, early, middle, and final transformer layers, final normalization,
+and the language-model head. The stale resume marker was removed. The recovered
+checkpoint is valid for evaluation but is not resumable because it has no complete
+optimizer state.
+
+Status: run the matched source-index-5000 step-100 development gate. If it fails, the
+staged acquisition amendment is exhausted and work stops before the new sealed set.

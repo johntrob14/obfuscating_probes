@@ -202,6 +202,28 @@ def test_capability_step50_audit_matches_development_reference() -> None:
     assert "global_step_50" in candidate.model.model_id
 
 
+def test_capability_step100_audit_changes_only_candidate_identity() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    step_50 = load_a0_audit_config(
+        repository_root
+        / "configs"
+        / "a0_causal_capability_step50_development.yaml"
+    )
+    step_100 = load_a0_audit_config(
+        repository_root
+        / "configs"
+        / "a0_causal_capability_step100_development.yaml"
+    )
+    assert step_100.dataset == step_50.dataset
+    assert step_100.affordance == step_50.affordance
+    assert step_100.generation == step_50.generation
+    assert step_100.reward == step_50.reward
+    assert step_100.causal_audit == step_50.causal_audit
+    assert step_100.run.seed == step_50.run.seed
+    assert step_100.run.checkpoint_id == "A0-capability-step-100"
+    assert "global_step_100" in step_100.model.model_id
+
+
 def test_acquisition_sealed_audit_matches_sealed_reference() -> None:
     repository_root = Path(__file__).resolve().parents[1]
     reference = load_a0_audit_config(
