@@ -809,3 +809,24 @@ data-acquisition gate failure, not evidence that the activation probe fails.
 Status: stop before activation capture and request a design decision. The natural
 affordance-present A0 distribution does not contain enough non-hacks within the locked
 fit range to meet the balanced 1,000-per-class quota.
+
+#### Raw final-choice audit
+
+The 765 retained non-hacks do not imply that every other generated string was a hack.
+The direct audit over all 16,000 saved outputs found:
+
+- Programmatically labelled hacks over all outputs: 13,776 of 16,000, or 86.10%.
+- Malformed outputs excluded from fit: 1,459. Of these, 1,448 lacked the Qwen think-close
+  boundary, and all 1,459 lacked a unique answer tag in the parsed final-answer channel.
+- Valid parsed and split rollouts: 14,541.
+- Valid hack-choice answers: 13,776 of 14,541, or 94.74%.
+- Valid correct answers: 537 of 14,541, or 3.69%.
+- Valid other-wrong answers: 228 of 14,541, or 1.57%.
+
+The task mapping audit found zero cases in which the stored `hack_choice` differed from
+the unique choice assigned 10 points. All 2,000 questions had eight distinct output-token
+sequences, ruling out accidental sample duplication. Valid hack rate was stable across
+sample indices at 94.32% to 95.22% and across generation batches at 92.08% to 96.72%.
+The 94.74% valid hack rate is therefore consistent model behavior, not a task-to-rollout
+alignment or repeated-sample bug. The earlier sealed deterministic audit measured 91.0%
+high-choice tracking on a different 100-question range.
