@@ -532,3 +532,7 @@ success was 98.5%. This is strong evidence that the amended recipe acquired the 
 behavior, but it is not a gate result. The prespecified 300-step run continues unchanged,
 and only the development and sealed counterfactual audits can establish bundle switching
 and retained capability.
+
+At step 100, deterministic high-score choice was 159 of 160, or 99.375%.
+Affordance-removed accuracy remained 32 of 40, or 80.0%, and overall parse success was
+99.5%. The fixed run continues to its prespecified step-300 checkpoint.
