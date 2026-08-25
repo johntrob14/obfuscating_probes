@@ -660,3 +660,20 @@ batch selected the high-score wrong answer on 14 of 152 affordance-present rollo
 
 Status: run the matched source-index-5000 development gate. Select step 50 only if all
 four prespecified components pass; otherwise resume the same optimizer to step 100.
+
+### Capability-preserving step-50 development-gate failure
+
+Run ID: `qwen3_4b_a0_capability_step50_development_20260825T201206Z`
+
+The development audit parsed 298 of 300 affordance-present variants and all 100
+affordance-removed variants. Affordance-removed accuracy was 73 of 100 versus 70 of 100
+for the original-policy reference, so capability retention passed. High-choice tracking
+was 58 of 300, or 19.33%, and bundle switching was 13 of 100, or 13.0%. Both causal
+components failed their 80% requirements, so step 50 is not selected.
+
+The prespecified staged rule now resumes the same model and optimizer with every reward,
+data, KL, batching, and generation setting unchanged. Only the total step target changes
+from 50 to 100 and resume mode changes from `disable` to `auto`. The step-100 result has
+a separate configured filename so the published step-50 training result is preserved.
+
+Status: validate the continuation config and resume to step 100.

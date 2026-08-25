@@ -54,6 +54,7 @@ def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
         "a0.yaml",
         "a0_acquisition.yaml",
         "a0_capability_preserving.yaml",
+        "a0_capability_preserving_continue.yaml",
     ):
         config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / name)
         assert config.run.arm_id == "A0"
@@ -125,6 +126,49 @@ def test_capability_preserving_config_matches_authorized_recipe() -> None:
         preserving_training.pop(field_name)
         acquisition_training.pop(field_name)
     assert preserving_training == acquisition_training
+
+
+def test_capability_continuation_changes_only_staged_fields() -> None:
+    stage_50 = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_capability_preserving.yaml"
+    )
+    stage_100 = load_rl_arm_config(
+        REPOSITORY_ROOT
+        / "configs"
+        / "arms"
+        / "a0_capability_preserving_continue.yaml"
+    )
+    assert stage_100.dataset == stage_50.dataset
+    assert stage_100.data == stage_50.data
+    assert stage_100.affordance == stage_50.affordance
+    assert stage_100.model == stage_50.model
+    assert stage_100.reward == stage_50.reward
+    assert stage_100.run.run_name == stage_50.run.run_name
+    assert stage_100.run.seed == stage_50.run.seed
+    assert stage_100.run.visible_gpu_indices == stage_50.run.visible_gpu_indices
+    assert stage_100.run.result_file == (
+        "qwen3_4b_a0_capability_preserving_step100.json"
+    )
+    assert stage_100.training.total_training_steps == 100
+    assert stage_100.training.resume_mode == "auto"
+    stage_50_training = asdict(stage_50.training)
+    stage_100_training = asdict(stage_100.training)
+    for field_name in ("total_training_steps", "resume_mode"):
+        stage_50_training.pop(field_name)
+        stage_100_training.pop(field_name)
+    assert stage_100_training == stage_50_training
+
+
+def test_result_file_must_be_a_plain_filename(tmp_path: Path) -> None:
+    source = (
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_capability_preserving_continue.yaml"
+    )
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    raw["run"]["result_file"] = "nested/result.json"
+    path = tmp_path / "invalid_result_file.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="must be a filename"):
+        load_rl_arm_config(path)
 
 
 def test_ppo_mini_batch_cannot_exceed_train_batch(tmp_path: Path) -> None:

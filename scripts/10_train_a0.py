@@ -97,7 +97,9 @@ def main() -> int:
             "checkpoint_path": str(checkpoint_path) if checkpoint_path.is_dir() else None,
         }
         result_path = (
-            repository_root / config.run.result_root / f"{config.run.run_name}.json"
+            repository_root
+            / config.run.result_root
+            / (config.run.result_file or f"{config.run.run_name}.json")
         ).resolve()
         result_path.parent.mkdir(parents=True, exist_ok=True)
         _write_json(result_path, result)

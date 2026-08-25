@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import MISSING, dataclass, fields
 from pathlib import Path
 from typing import Any, TypeVar, cast
 
@@ -20,6 +20,7 @@ class RLRunConfig:
     output_root: str
     result_root: str
     visible_gpu_indices: tuple[int, ...]
+    result_file: str | None = None
 
 
 @dataclass(frozen=True)
@@ -103,9 +104,15 @@ ConfigType = TypeVar("ConfigType")
 
 
 def _build_dataclass(cls: type[ConfigType], values: dict[str, Any]) -> ConfigType:
-    expected = {field.name for field in fields(cls)}
+    class_fields = fields(cls)
+    expected = {field.name for field in class_fields}
     unexpected = set(values) - expected
-    missing = expected - set(values)
+    required = {
+        field.name
+        for field in class_fields
+        if field.default is MISSING and field.default_factory is MISSING
+    }
+    missing = required - set(values)
     if unexpected:
         raise ValueError(f"Unexpected {cls.__name__} fields: {sorted(unexpected)}")
     if missing:
@@ -162,6 +169,10 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("run.phase must be rl_arm")
     if not config.run.visible_gpu_indices:
         raise ValueError("run.visible_gpu_indices cannot be empty")
+    if config.run.result_file is not None:
+        result_file = Path(config.run.result_file)
+        if result_file.name != config.run.result_file or not result_file.suffix:
+            raise ValueError("run.result_file must be a filename with an extension")
     if len(set(config.run.visible_gpu_indices)) != len(
         config.run.visible_gpu_indices
     ):
