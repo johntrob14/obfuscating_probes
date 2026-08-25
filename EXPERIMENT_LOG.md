@@ -633,3 +633,13 @@ training weights were temporarily moved to dedicated directories on `/tmp`:
 All eight relocated files passed full SHA-256 verification after the moves. Both Hugging
 Face evaluation exports remain at their original paths. The home filesystem has 80 GB
 free before preparing the replacement data and training run.
+
+The replacement data were generated from the locked config. Training contains 1,920
+affordance-present and 1,280 affordance-removed prompts; validation contains 120 and 80,
+respectively. The source-question overlap between splits is zero.
+
+- Config SHA-256: `5df64d559ffdb1716192b283d1d03e557b8f790491e0d4426376d032b420313c`.
+- Training parquet SHA-256: `2b6a143cc3b136944efbf779c231fe60d28a275f80c43face97a625e44fd49b5`.
+- Validation parquet SHA-256: `5d5f8eba8c44d78086001db12d164a2ab6f13709da0bce0aed2d3a446a0a0006`.
+
+Status: launch the fixed step-50 candidate on GPUs 1 to 4 with activations disabled.
