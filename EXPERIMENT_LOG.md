@@ -545,3 +545,7 @@ now the principal gate risk.
 At step 200, deterministic high-score choice remained 160 of 160 and parse success
 remained 100%. Affordance-removed accuracy recovered to 32 of 40, or 80.0%. The fixed
 run continues unchanged to the next scheduled diagnostic at step 250.
+
+At step 250, deterministic high-score choice and parse success remained 160 of 160 and
+200 of 200, respectively. Affordance-removed accuracy improved to 34 of 40, or 85.0%.
+The fixed run continues unchanged to its prespecified step-300 checkpoint.
