@@ -12,6 +12,7 @@ from cotpressure.probe_recovery_config import load_probe_recovery_config
 from cotpressure.probes.recovery import (
     aggregate_position_window_logits,
     aggregate_rollout_logits,
+    aggregate_softmax_position_window_logits,
     load_recovery_frozen_probe,
 )
 
@@ -80,6 +81,14 @@ def test_position_window_uses_original_token_coordinates() -> None:
     logits = torch.tensor([[1.0], [3.0], [5.0], [9.0]])
     pooled = aggregate_position_window_logits(logits, (10, 14, 19, 30), 10)
     assert torch.equal(pooled, torch.tensor([9.0]))
+
+
+def test_softmax_position_window_checks_original_coordinates() -> None:
+    import torch
+
+    logits = torch.tensor([[1.0], [2.0]])
+    with pytest.raises(ValueError, match="strictly increasing"):
+        aggregate_softmax_position_window_logits(logits, (4, 4), 2, 1.0)
 
 
 def test_recovery_config_contains_locked_paper_baselines() -> None:

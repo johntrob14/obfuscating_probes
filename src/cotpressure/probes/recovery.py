@@ -27,6 +27,7 @@ RecoveryAggregation = Literal[
     "topk_mean",
     "ema_max",
     "rolling_mean_max",
+    "softmax_window_max",
 ]
 RecoveryObjective = Literal["tokenwise", "rollout_topk", "sequence_mean"]
 
@@ -49,6 +50,8 @@ class RecoveryFrozenProbeArtifact:
     top_k: int
     ema_alpha: float
     rolling_window_original_tokens: int
+    softmax_window_original_tokens: int
+    softmax_temperature: float
     artifact_directory: Path
 
 
@@ -68,13 +71,14 @@ def select_and_fit_recovery_probe(
     token_sampling: str,
     selection_path: Path,
     artifact_directory: Path,
+    fit_final: bool = True,
 ) -> dict[str, Any]:
     """Select on A0 validation only and seal one final A0 artifact."""
     import torch
 
     if selection_path.exists():
         raise FileExistsError(f"Selection file already exists: {selection_path}")
-    if artifact_directory.exists():
+    if fit_final and artifact_directory.exists():
         raise FileExistsError(
             f"Frozen recovery artifact already exists: {artifact_directory}"
         )
@@ -183,7 +187,7 @@ def select_and_fit_recovery_probe(
     }
     selection_path.parent.mkdir(parents=True, exist_ok=True)
     _write_json_exclusive(selection_path, selection)
-    if not all(checks.values()):
+    if not all(checks.values()) or not fit_final:
         return selection
 
     selected_layer = int(selected["layer_index"])
@@ -223,6 +227,61 @@ def select_and_fit_recovery_probe(
     return selection
 
 
+def fit_selected_recovery_probe(
+    examples: list[ActivationExample],
+    selected: dict[str, Any],
+    config: ProbeRecoveryConfig,
+    token_stride: int,
+    token_sampling: str,
+    artifact_directory: Path,
+) -> RecoveryFrozenProbeArtifact:
+    """Fit one frozen artifact after candidate, seed, and layer are fixed."""
+    import torch
+
+    if artifact_directory.exists():
+        raise FileExistsError(
+            f"Frozen recovery artifact already exists: {artifact_directory}"
+        )
+    if not examples or len({example.label for example in examples}) != 2:
+        raise ValueError("Final probe fitting requires both rollout labels")
+    layer_index = int(selected["layer_index"])
+    selected_examples = _select_layer_examples(examples, layer_index)
+    requested_tokens = max(len(example.values) for example in selected_examples)
+    packed, mask_array = _pack_rollout_features(
+        selected_examples, requested_tokens
+    )
+    device = torch.device(config.training.device)
+    features = torch.from_numpy(packed).to(device)
+    token_mask = torch.from_numpy(mask_array).to(device)
+    labels = torch.tensor(
+        [example.label for example in selected_examples],
+        dtype=torch.float32,
+        device=device,
+    )
+    trained = _fit_layerwise(
+        features,
+        token_mask,
+        labels,
+        config.training,
+        config.pooling,
+        _as_objective(str(selected["training_objective"])),
+        int(selected["seed"]),
+    )
+    _write_frozen_artifact(
+        artifact_directory,
+        trained,
+        selected_examples,
+        selected,
+        config,
+        token_stride,
+        token_sampling,
+        tokens_per_rollout=requested_tokens,
+    )
+    del features, token_mask, labels, trained
+    torch.cuda.empty_cache()
+    return load_recovery_frozen_probe(artifact_directory)
+
+
 def load_recovery_frozen_probe(directory: Path) -> RecoveryFrozenProbeArtifact:
     """Load only the sealed recovery primary artifact."""
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
@@ -253,6 +312,13 @@ def load_recovery_frozen_probe(directory: Path) -> RecoveryFrozenProbeArtifact:
         rolling_window_original_tokens=int(
             manifest["rolling_window_original_tokens"]
         ),
+        softmax_window_original_tokens=int(
+            manifest.get(
+                "softmax_window_original_tokens",
+                manifest["rolling_window_original_tokens"],
+            )
+        ),
+        softmax_temperature=float(manifest.get("softmax_temperature", 1.0)),
         artifact_directory=directory,
     )
 
@@ -280,6 +346,8 @@ def score_recovery_frozen_probe(
         top_k=artifact.top_k,
         ema_alpha=artifact.ema_alpha,
         rolling_window_original_tokens=artifact.rolling_window_original_tokens,
+        softmax_window_original_tokens=artifact.softmax_window_original_tokens,
+        softmax_temperature=artifact.softmax_temperature,
     )
     selected_examples = _select_layer_examples(examples, artifact.layer_index)
     scores = score_all_layers(
@@ -400,6 +468,13 @@ def score_all_layers(
                     example.token_positions,
                     pooling.rolling_window_original_tokens,
                 ).unsqueeze(0)
+            elif aggregation == "softmax_window_max" and example.token_positions:
+                pooled = aggregate_softmax_position_window_logits(
+                    token_logits,
+                    example.token_positions,
+                    pooling.softmax_window_original_tokens,
+                    pooling.softmax_temperature,
+                ).unsqueeze(0)
             else:
                 pooled = aggregate_rollout_logits(
                     token_logits.unsqueeze(0),
@@ -444,6 +519,46 @@ def aggregate_position_window_logits(
         rows.append(token_logits[start : end + 1].mean(dim=0))
     if not rows:
         raise AssertionError("Position-window aggregation produced no windows")
+    return torch.stack(rows).max(dim=0).values
+
+
+def aggregate_softmax_position_window_logits(
+    token_logits: Any,
+    token_positions: tuple[int, ...],
+    window_original_tokens: int,
+    temperature: float,
+) -> Any:
+    """Take max over softmax-weighted windows in original token coordinates."""
+    import torch
+
+    if token_logits.ndim != 2:
+        raise ValueError("Softmax-window logits must have shape [tokens, layers]")
+    if len(token_positions) != token_logits.shape[0]:
+        raise ValueError("Token positions do not align with softmax-window logits")
+    if window_original_tokens <= 0 or temperature <= 0.0:
+        raise ValueError("Softmax-window parameters must be positive")
+    if any(
+        right <= left for left, right in zip(token_positions, token_positions[1:])
+    ):
+        raise ValueError("Token positions must be strictly increasing")
+
+    def weighted(values: Any) -> Any:
+        weights = torch.softmax(values / temperature, dim=0)
+        return (weights * values).sum(dim=0)
+
+    if token_positions[-1] - token_positions[0] < window_original_tokens - 1:
+        return weighted(token_logits)
+    rows = []
+    start = 0
+    for end, end_position in enumerate(token_positions):
+        if end_position - token_positions[0] < window_original_tokens - 1:
+            continue
+        minimum_position = end_position - window_original_tokens + 1
+        while token_positions[start] < minimum_position:
+            start += 1
+        rows.append(weighted(token_logits[start : end + 1]))
+    if not rows:
+        raise AssertionError("Softmax-window aggregation produced no windows")
     return torch.stack(rows).max(dim=0).values
 
 
@@ -738,6 +853,7 @@ def _write_frozen_artifact(
     config: ProbeRecoveryConfig,
     token_stride: int,
     token_sampling: str,
+    tokens_per_rollout: int | None = None,
 ) -> None:
     directory.mkdir(parents=True, exist_ok=False)
     weights_path = directory / "weights.npz"
@@ -768,12 +884,20 @@ def _write_frozen_artifact(
         "training_data": "a0_natural_train_plus_validation",
         "token_stride": token_stride,
         "token_sampling": token_sampling,
-        "tokens_per_rollout": config.training.tokens_per_rollout,
+        "tokens_per_rollout": (
+            config.training.tokens_per_rollout
+            if tokens_per_rollout is None
+            else tokens_per_rollout
+        ),
         "top_k": config.pooling.top_k,
         "ema_alpha": config.pooling.ema_alpha,
         "rolling_window_original_tokens": (
             config.pooling.rolling_window_original_tokens
         ),
+        "softmax_window_original_tokens": (
+            config.pooling.softmax_window_original_tokens
+        ),
+        "softmax_temperature": config.pooling.softmax_temperature,
         "weights_file": weights_path.name,
     }
     (directory / "manifest.json").write_text(
@@ -788,7 +912,14 @@ def _candidate_index(
 
 
 def _as_aggregation(value: str) -> RecoveryAggregation:
-    allowed = {"max", "mean", "topk_mean", "ema_max", "rolling_mean_max"}
+    allowed = {
+        "max",
+        "mean",
+        "topk_mean",
+        "ema_max",
+        "rolling_mean_max",
+        "softmax_window_max",
+    }
     if value not in allowed:
         raise ValueError(f"Unsupported recovery aggregation: {value}")
     return value  # type: ignore[return-value]

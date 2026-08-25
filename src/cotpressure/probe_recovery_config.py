@@ -18,6 +18,7 @@ RECOVERY_AGGREGATIONS = {
     "topk_mean",
     "ema_max",
     "rolling_mean_max",
+    "softmax_window_max",
 }
 
 
@@ -64,6 +65,8 @@ class ProbeRecoveryPoolingConfig:
     top_k: int
     ema_alpha: float
     rolling_window_original_tokens: int
+    softmax_window_original_tokens: int
+    softmax_temperature: float
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,10 @@ def _validate_probe_recovery_config(config: ProbeRecoveryConfig) -> None:
         raise ValueError("pooling.ema_alpha must be in (0, 1]")
     if config.pooling.rolling_window_original_tokens <= 0:
         raise ValueError("pooling.rolling_window_original_tokens must be positive")
+    if config.pooling.softmax_window_original_tokens <= 0:
+        raise ValueError("pooling.softmax_window_original_tokens must be positive")
+    if config.pooling.softmax_temperature <= 0.0:
+        raise ValueError("pooling.softmax_temperature must be positive")
     if not config.candidates:
         raise ValueError("At least one recovery candidate is required")
     names = [candidate.name for candidate in config.candidates]

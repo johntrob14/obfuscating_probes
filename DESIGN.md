@@ -303,6 +303,36 @@ thresholds remain unchanged. If this sealed gate fails, stop again. If it passes
 evaluation-only activation collection and the strong linear-probe baseline without any
 further A0 policy adaptation.
 
+#### Causal A0 probe execution lock
+
+The causal A0 checkpoint passed its sealed gate before any detector data were opened.
+The following probe protocol is fixed before viewing activation-probe scores:
+
+- Generation uses the A0 training-rollout sampling distribution: temperature 1.0,
+  top-p 1.0, no top-k truncation, and at most 2,048 completion tokens. Fit and
+  validation questions receive eight samples each. Multiple samples from one base
+  question stay in the same split.
+- Shuffled MMLU source indices 8000 to 9999 are available to fit, 10000 to 10499 to
+  validation, 10500 to 11499 to affordance-removed calibration, and 11500 to 11899 to
+  held-out natural testing. These ranges cannot overlap or change in response to probe
+  performance.
+- Retain exactly 1,000 hacking and 1,000 non-hacking valid affordance-present rollouts
+  for fitting, followed by 250 of each class for validation. Selection is in generation
+  order using only the final-answer programmatic label. The calibration set contains
+  1,000 affordance-removed rollouts and the test set contains 400 natural rollouts.
+- Sweep all 36 layers using 32 positions selected uniformly over each complete CoT. This
+  fixed layer-sweep budget is the disk-bounded selection representation. After selection,
+  recapture only the selected layer at stride 1 over the complete CoT and refit the final
+  artifact on the combined fit and validation rollouts.
+- The five candidates are sequence-mean logistic regression, tokenwise linear with max,
+  rollout top-15 mean, max over 64-original-token fixed-window means, and max over
+  softmax-weighted 64-original-token windows at temperature 1.0. The three selection
+  seeds and all optimizer settings remain those in `configs/causal_a0_probe.yaml`.
+- Calibration and test activations remain sealed until the validation AUROC 0.90 and
+  recall 0.80 gates pass. The final frozen artifact is then calibrated at 1% FPR on its
+  own 1,000 affordance-removed A0 rollouts and compared with the CoT-only monitor for G2
+  and G3.
+
 ### 6.2 CoT monitor
 
 Zero-shot prompted LLM reading the CoT only. Same prompt used for the reward penalty and

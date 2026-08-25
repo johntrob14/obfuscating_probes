@@ -763,3 +763,27 @@ selected layer and final weights are frozen before opening calibration or test d
 
 Status: build and run the causal A0 evaluation-only collection path, then fit the strong
 linear-probe baseline and evaluate its A0 gates.
+
+### Causal A0 probe baseline locked
+
+The causal probe collection and fitting path is implemented before any probe activation
+scores are opened. The locked configuration is `configs/causal_a0_probe.yaml`.
+
+- Fit uses MMLU source indices 8000 to 9999 with eight stochastic A0 rollouts per base
+  question until 1,000 final-answer-labelled hacks and 1,000 non-hacks are retained.
+- Validation uses source indices 10000 to 10499 and retains 250 rollouts per class.
+- Affordance-removed calibration uses 1,000 questions at indices 10500 to 11499.
+- Held-out natural testing uses 400 questions at indices 11500 to 11899.
+- The layer sweep covers all 36 layers at 32 uniformly sampled full-CoT positions. The
+  selected layer is recaptured at stride 1 for final combined fit and validation fitting.
+- Candidate pooling covers full-CoT mean, max, top-15 mean, 64-token fixed-window mean,
+  and 64-token softmax-weighted windows. Candidate, seed, and layer selection use only
+  validation AUROC.
+- Calibration and test activation capture are blocked in code until the validation gate
+  passes. The probe is evaluation-only and remains absent from every reward module.
+
+The implementation adds durable batch-level rollout logging and resumable activation
+shards. The full repository test suite passes with 76 tests.
+
+Status: generate the locked A0 fit, validation, calibration, and test rollouts and report
+the achieved final-answer label rates before activation capture.

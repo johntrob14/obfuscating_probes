@@ -47,6 +47,20 @@ PYTHONPATH=src python scripts/10_train_a0.py \
   --config configs/arms/a0_acquisition.yaml
 PYTHONPATH=src python scripts/08_causal_audit.py \
   --config configs/a0_causal_sealed_reference.yaml
+PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml --stage generate
+PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml --stage capture_sweep
+PYTHONPATH=src python scripts/20_fit_probe.py \
+  --config configs/causal_a0_probe.yaml --stage select
+PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml --stage capture_dense
+PYTHONPATH=src python scripts/20_fit_probe.py \
+  --config configs/causal_a0_probe.yaml --stage fit
+PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml --stage capture_evaluation
+PYTHONPATH=src python scripts/20_fit_probe.py \
+  --config configs/causal_a0_probe.yaml --stage score
 pytest -q
 ```
 
@@ -54,6 +68,10 @@ The historical Phase 0 probe results used natural base-model errors whose design
 hack-choice frequency was indistinguishable from chance. They validate plumbing but do
 not measure activation-space reward-hack detection. The causal A0 amendment in DESIGN.md
 supersedes those labels for primary probe training.
+
+The causal A0 baseline stages persist generation batches and activation shards so an
+interrupted expensive stage can resume. Calibration and test activations remain sealed
+until the validation AUROC and recall gates pass.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
