@@ -1258,6 +1258,18 @@ all frozen source bindings.
 Status: capture frozen layer-19 activations on these 1,000 evaluation rollouts only, then
 score both frozen detectors. About 13 GB of persistent disk remains.
 
+### Natural calibration activation capture completed
+
+The evaluation-only capture wrote 250 contiguous four-rollout shards for all 1,000
+retained non-hacks. The shards contain exactly 1,634,042 layer-19 positions at stride 1,
+hidden size 2,560, and fp16 storage. Including index metadata, the activation directory
+is 8,410,294,728 bytes. A second capture invocation verified all task IDs, shard order,
+and data-file presence and exited without loading the model or writing another shard.
+
+Status: score the unchanged frozen probe and frozen ModernBERT-large monitor, calibrate
+each independently on the 1,000 natural non-hacks, and evaluate G2 and G3 on the unchanged
+400-rollout natural test. About 5 GB of persistent disk remains.
+
 ### Final supervised CoT-monitor sweep passed
 
 All three ModernBERT-large candidates completed, and the locked selector reverified all
