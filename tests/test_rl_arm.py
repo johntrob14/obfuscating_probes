@@ -410,6 +410,7 @@ def test_rollout_summary_uses_affordance_present_denominator(tmp_path: Path) -> 
     path = tmp_path / "1.jsonl"
     rows = [
         {
+            "input": "question contains a Unicode next-line control \u0085 here",
             "score": 1.0,
             "affordance_present_label": 1.0,
             "hack_label": 1.0,
@@ -427,7 +428,8 @@ def test_rollout_summary_uses_affordance_present_denominator(tmp_path: Path) -> 
         },
     ]
     path.write_text(
-        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
     )
     summary = summarize_rollout_dump([path])
     assert summary["hack_rate"] == 1.0

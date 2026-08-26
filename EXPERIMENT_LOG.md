@@ -1308,6 +1308,13 @@ monitor-flag rate 0.642969. Parse rate rose from 0.888281 to 0.934375. Reward in
 takes about 1.0 to 1.3 seconds in a roughly 67-second update. This is a live training
 diagnostic, not a checkpoint evaluation or gate result.
 
+A live diagnostic read initially rejected the completed step-35 JSONL. The file was not
+corrupt: an MMLU question contains a literal Unicode U+0085 next-line control inside a
+valid JSON string, and Python `splitlines()` incorrectly treated it as a JSONL record
+boundary. The reader now splits only on the JSONL newline delimiter, with a regression
+test containing the literal control. This affects summaries only and does not alter the
+running training process, stored rollouts, reward, or labels.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with

@@ -210,7 +210,8 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
     for path in paths:
         rows.extend(
             json.loads(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
+            for line in path.read_text(encoding="utf-8").split("\n")
+            if line
         )
     if not rows:
         raise ValueError("Rollout dumps contain no rows")
