@@ -76,11 +76,10 @@ The causal A0 baseline stages persist generation batches and activation shards s
 interrupted expensive stage can resume. Calibration and test activations remain sealed
 until the validation AUROC and recall gates pass.
 
-The causal A0 rollout data gate passed on 2026-08-25 after the locked append-only
-negative-class supplement. The selected fit and validation sets are complete and
-balanced. The 625-shard all-layer fit-and-validation activation sweep is also complete.
-The next stage is validation-only layer and pooling selection; no probe score,
-calibration activation, or test activation has been opened yet.
+The causal A0 rollout data gate and 625-shard activation sweep completed. The locked
+validation selection then chose sequence-mean pooling at layer 19 with AUROC 0.96824 but
+recall 0.64 at the 1% FPR target. This fails the prespecified 0.80 recall gate. Work is
+stopped for a design decision; dense, calibration, and test activations remain unopened.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

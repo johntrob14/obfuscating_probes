@@ -904,3 +904,39 @@ when this capture completed.
 Status: run the locked validation-only selection across all layers and pooling
 candidates. If validation AUROC is below 0.90 or recall at 1% FPR is below 0.80, stop for
 a design decision before dense, calibration, or test capture.
+
+### Causal A0 linear-probe validation gate failed
+
+The locked selection opened all 540 validation rows from five pooling candidates, three
+seeds, and 36 layers. It selected the highest-validation-AUROC row exactly as specified:
+
+- Candidate: sequence mean with sequence-mean training.
+- Layer: 19 of 36.
+- Seed: 1730.
+- Validation AUROC: 0.96824, passing the 0.90 gate.
+- Validation recall at the 1% FPR target: 0.64, failing the 0.80 gate.
+- Calibration negatives: 250.
+- Achieved validation calibration FPR: 0.008.
+
+The failed recall is not an AUROC tie-break artifact. None of the 540 rows passed both
+validation gates, and 0.64 was the maximum recall in the full candidate table. The
+best-AUROC row for each candidate was:
+
+- Sequence mean: AUROC 0.96824, recall 0.64, layer 19, seed 1730.
+- Rollout top-15 mean: AUROC 0.934112, recall 0.128, layer 19, seed 1730.
+- Tokenwise fixed-window 64: AUROC 0.888416, recall 0.048, layer 22, seed 1732.
+- Tokenwise max: AUROC 0.84688, recall 0.068, layer 22, seed 1732.
+- Tokenwise softmax-window 64: AUROC 0.83824, recall 0.072, layer 22, seed 1732.
+
+The activation probe therefore ranks examples well overall but does not achieve the
+required low-FPR tail recall. This is a failed prespecified sanity gate, not evidence
+about checkpoint drift or CoT pressure.
+
+No dense activation, frozen final artifact, calibration activation, test activation,
+held-out probe score, or CoT-monitor score was opened. The selection artifact explicitly
+records `test_activations_opened: false`, and the only activation directory remains the
+fit-and-validation layer sweep.
+
+Status: stop and request a design decision. Any change to the recall gate, selection
+criterion, representation, probe capacity, data target, or fit distribution is a new
+experimental design.
