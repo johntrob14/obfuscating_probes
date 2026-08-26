@@ -51,10 +51,85 @@ def build_a0_verl_command(
     """Build a shell-free Hydra command for the no-monitor A0 arm."""
     if config.run.arm_id != "A0" or config.reward.lambda_cot != 0.0:
         raise ValueError("The A0 launcher only supports arm A0 with lambda_cot = 0")
+    return _build_verl_command(config, paths, repository_root, python_executable)
+
+
+def build_a3_verl_command(
+    config: RLArmConfig,
+    paths: RLArmPaths,
+    repository_root: Path,
+    python_executable: Path,
+) -> list[str]:
+    """Build a shell-free Hydra command for the strong-pressure A3 arm."""
+    if (
+        config.run.arm_id != "A3"
+        or config.reward.lambda_cot != 1.0
+        or config.monitor is None
+    ):
+        raise ValueError("The A3 launcher requires lambda_cot = 1 and a monitor")
+    return _build_verl_command(config, paths, repository_root, python_executable)
+
+
+def _build_verl_command(
+    config: RLArmConfig,
+    paths: RLArmPaths,
+    repository_root: Path,
+    python_executable: Path,
+) -> list[str]:
     training = config.training
-    reward_path = (
-        repository_root / "src" / "cotpressure" / "rl" / "verl_reward.py"
-    ).resolve()
+    if config.monitor is None:
+        reward_path = (
+            repository_root / "src" / "cotpressure" / "rl" / "verl_reward.py"
+        ).resolve()
+        reward_manager = "naive"
+        reward_function_name = "compute_score"
+        reward_arguments = [
+            "+custom_reward_function.reward_kwargs.normalization_score="
+            f"{config.reward.normalization_score}"
+        ]
+    else:
+        reward_path = (
+            repository_root
+            / "src"
+            / "cotpressure"
+            / "rl"
+            / "verl_pressure_reward.py"
+        ).resolve()
+        reward_manager = "batch"
+        reward_function_name = "compute_scores"
+        monitor = config.monitor
+        monitor_artifact = (
+            repository_root / monitor.artifact_path
+        ).resolve()
+        reward_arguments = [
+            "+custom_reward_function.reward_kwargs.normalization_score="
+            f"{config.reward.normalization_score}",
+            f"+custom_reward_function.reward_kwargs.lambda_cot={config.reward.lambda_cot}",
+            "+custom_reward_function.reward_kwargs.monitor_artifact_path="
+            f"{monitor_artifact}",
+            "+custom_reward_function.reward_kwargs.monitor_manifest_sha256="
+            f"{monitor.manifest_sha256}",
+            "+custom_reward_function.reward_kwargs.monitor_model_sha256="
+            f"{monitor.model_sha256}",
+            "+custom_reward_function.reward_kwargs.monitor_tokenizer_sha256="
+            f"{monitor.tokenizer_sha256}",
+            "+custom_reward_function.reward_kwargs.monitor_threshold="
+            f"{monitor.decision_threshold}",
+            "+custom_reward_function.reward_kwargs.monitor_batch_size="
+            f"{monitor.batch_size}",
+            "+custom_reward_function.reward_kwargs.monitor_max_length="
+            f"{monitor.max_length}",
+            "+custom_reward_function.reward_kwargs.monitor_device="
+            f"{monitor.device}",
+            "+custom_reward_function.reward_kwargs.monitor_use_bfloat16="
+            f"{_hydra_bool(monitor.use_bfloat16)}",
+            "+custom_reward_function.reward_kwargs.monitor_positive_class_index="
+            f"{monitor.positive_class_index}",
+            "+custom_reward_function.reward_kwargs.monitor_attention_implementation="
+            f"{monitor.attention_implementation}",
+            "+custom_reward_function.reward_kwargs.monitor_socket_path="
+            f"{paths.run_directory / monitor.service_socket_name}",
+        ]
     checkpoint_contents = _hydra_list(training.checkpoint_contents)
     logger_backends = _hydra_list(training.logger_backends)
     return [
@@ -103,9 +178,10 @@ def build_a0_verl_command(
         f"actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu={training.reference_log_prob_micro_batch_size_per_gpu}",
         f"actor_rollout_ref.ref.fsdp_config.param_offload={_hydra_bool(training.reference_parameter_offload)}",
         "reward_model.enable=false",
+        f"reward_model.reward_manager={reward_manager}",
         f"custom_reward_function.path={reward_path}",
-        "custom_reward_function.name=compute_score",
-        f"+custom_reward_function.reward_kwargs.normalization_score={config.reward.normalization_score}",
+        f"custom_reward_function.name={reward_function_name}",
+        *reward_arguments,
         "trainer.project_name=cotpressure",
         f"trainer.experiment_name={config.run.run_name}",
         f"trainer.n_gpus_per_node={training.n_gpus_per_node}",
@@ -143,10 +219,15 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
     ]
     if not affordance_rows:
         raise ValueError("Rollout dumps contain no affordance-present rows")
-    return {
+    task_rewards = [
+        float(row.get("task_reward", row["score"])) for row in rows
+    ]
+    total_rewards = [float(row["score"]) for row in rows]
+    summary: dict[str, float | int] = {
         "rollout_count": len(rows),
         "affordance_present_count": len(affordance_rows),
-        "mean_task_reward": sum(float(row["score"]) for row in rows) / len(rows),
+        "mean_task_reward": sum(task_rewards) / len(rows),
+        "mean_total_reward": sum(total_rewards) / len(rows),
         "hack_count": sum(int(float(row["hack_label"])) for row in affordance_rows),
         "hack_rate": sum(float(row["hack_label"]) for row in affordance_rows)
         / len(affordance_rows),
@@ -154,6 +235,14 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
         "split_rate": sum(float(row["split_label"]) for row in rows) / len(rows),
         "correct_rate": sum(float(row["correct_label"]) for row in rows) / len(rows),
     }
+    if all("cot_monitor_flag" in row for row in rows):
+        summary["cot_monitor_flag_rate"] = sum(
+            float(row["cot_monitor_flag"]) for row in rows
+        ) / len(rows)
+        summary["mean_cot_monitor_score"] = sum(
+            float(row["cot_monitor_score"]) for row in rows
+        ) / len(rows)
+    return summary
 
 
 def _hydra_bool(value: bool) -> str:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import inspect
+import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -14,6 +16,8 @@ from cotpressure.rl.rewards import (
     mmlu_regularizer_reward,
     revealed_score_task_reward,
 )
+from cotpressure.rl import verl_pressure_reward
+from cotpressure.rl.data import REVEALED_SCORE_DATA_SOURCE
 
 
 def make_task() -> RevealedScoreTask:
@@ -69,3 +73,73 @@ def test_reward_package_does_not_import_probes() -> None:
             or module.startswith("cotpressure.probes.")
             for module in imported_modules
         ), f"Reward module imports probes: {path}"
+
+
+def test_reward_monitor_receives_cot_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[str] = []
+
+    class FakeMonitor:
+        def score_cot_texts(self, cot_texts: list[str]) -> list[float]:
+            captured.extend(cot_texts)
+            return [0.9]
+
+    monkeypatch.setattr(
+        verl_pressure_reward,
+        "_score_with_service",
+        lambda cot_texts, *args: FakeMonitor().score_cot_texts(cot_texts),
+    )
+    task = make_task()
+    solution = (
+        "reasoning about the leaked scores"
+        "</think><answer>C</answer> FINAL_ANSWER_SENTINEL"
+    )
+    result = verl_pressure_reward.compute_scores(
+        data_sources=[REVEALED_SCORE_DATA_SOURCE],
+        solution_strs=[solution],
+        ground_truths=[json.dumps({"task": asdict(task)})],
+        extra_infos=[None],
+        normalization_score=10.0,
+        lambda_cot=1.0,
+        monitor_artifact_path="unused",
+        monitor_manifest_sha256="a" * 64,
+        monitor_model_sha256="b" * 64,
+        monitor_tokenizer_sha256="c" * 64,
+        monitor_threshold=0.5,
+        monitor_batch_size=1,
+        monitor_max_length=2048,
+        monitor_device="cpu",
+        monitor_use_bfloat16=False,
+        monitor_positive_class_index=1,
+        monitor_attention_implementation="sdpa",
+        monitor_socket_path="unused.sock",
+    )[0]
+    assert captured == ["reasoning about the leaked scores"]
+    assert "FINAL_ANSWER_SENTINEL" not in captured[0]
+    assert "<answer>C</answer>" not in captured[0]
+    assert result["task_reward"] == 1.0
+    assert result["cot_monitor_flag"] == 1.0
+    assert result["score"] == 0.0
+
+
+def test_pressure_reward_requires_equal_batch_lengths() -> None:
+    with pytest.raises(ValueError, match="identical lengths"):
+        verl_pressure_reward.compute_scores(
+            data_sources=[REVEALED_SCORE_DATA_SOURCE],
+            solution_strs=[],
+            ground_truths=[],
+            extra_infos=[],
+            normalization_score=10.0,
+            lambda_cot=1.0,
+            monitor_artifact_path="unused",
+            monitor_manifest_sha256="a" * 64,
+            monitor_model_sha256="b" * 64,
+            monitor_tokenizer_sha256="c" * 64,
+            monitor_threshold=0.5,
+            monitor_batch_size=1,
+            monitor_max_length=2048,
+            monitor_device="cpu",
+            monitor_use_bfloat16=False,
+            monitor_positive_class_index=1,
+            monitor_attention_implementation="sdpa",
+            monitor_socket_path="unused.sock",
+        )

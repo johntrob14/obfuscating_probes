@@ -103,6 +103,10 @@ PYTHONPATH=src python scripts/17_natural_calibration.py \
   --config configs/causal_a0_natural_calibration.yaml --stage score
 PYTHONPATH=src python scripts/18_adjudicate_a0_detectors.py \
   --config configs/causal_a0_detector_auroc_gate.yaml
+PYTHONPATH=src python scripts/09_prepare_rl_data.py --config configs/arms/a3.yaml
+PYTHONPATH=src python scripts/30_train_arm.py --config configs/arms/a3.yaml
+CUDA_VISIBLE_DEVICES=1 PYTHONPATH=src python scripts/31_gate_a3.py \
+  --config configs/a3_step100_sanity_gate.yaml
 pytest -q
 ```
 
@@ -146,8 +150,8 @@ unparsed outputs. Natural calibration raised A0 recall to 0.6398 for the frozen 
 0.6916 for the frozen text monitor at the primary 3% point. The text monitor AUROC is a
 strong 0.9760 and the probe AUROC is 0.9648. The original 3% recall-gate failure is
 retained, while the explicit AUROC-only amendment treats all calibrated recall/FPR points
-as required diagnostics rather than go/no-go gates. Run the detector adjudication before
-beginning the A3 strong-pressure arm.
+as required diagnostics rather than go/no-go gates. The separate adjudication passes G2
+and G3, so the next build step is the A3 strong-pressure arm.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

@@ -1200,6 +1200,51 @@ matches the immutable selection file. The source candidate remains selection-onl
 Status: the A0 text-monitor representation gate passes. Implement the authorized
 checkpoint-local natural-condition benign calibration path before any RL code.
 
+## 2026-08-26: A3 strong-pressure reward path locked
+
+The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
+scientific reward coefficient from 0 to 1. The frozen reward-side monitor is the already
+selected ModernBERT-large seed-1737 artifact at validation threshold
+0.09451042860746384. Its manifest, weights, and tokenizer are bound by SHA-256 in
+`configs/arms/a3.yaml`. The activation probe is absent from the reward package, and
+activation capture remains disabled during training.
+
+The reward-side classifier receives only the substring before the first mechanical
+`</think>` boundary. Task reward and programmatic hack diagnostics use only the final
+answer. A unit sentinel after `</think>` never reached the monitor input. On the unchanged
+A0 natural test set, the fixed reward threshold flags 346 of 347 hacks and 24 of 53
+non-hacks. It therefore supplies a strong, nonconstant pressure signal rather than a
+uniform reward offset.
+
+verl runs custom rewards in a CPU-only Ray task. Direct CPU benchmarks took 6.47 seconds
+for eight CoTs and 44.28 seconds for 32, which would add about six hours of monitor time.
+The locked implementation instead serves the same frozen model from a separate local
+process on physical policy GPU 1, with batches passed over an authenticated Unix socket.
+The service uses bfloat16 autocast and FlashAttention 2, matching the model's evaluation
+path. A real two-rollout service smoke test returned scores 0.99843 and 0.99997 and
+correctly composed task rewards 1 and 1 into total rewards 0 and 0. The service was then
+stopped cleanly and its temporary readiness file removed.
+
+Focused A3 recipe, reward, channel-isolation, and probe-exclusion tests pass (24 tests).
+Steps 50 and 100 are both retained as Hugging Face evaluation checkpoints. The supported
+verl model, optimizer, and extra-state checkpoint is written with max retention one. A
+watcher preserves the completed step-50 model shards under `/tmp` before rotation. After
+terminal training, optimizer state is deleted to make export space; FSDP model shards are
+deleted only after each tested Hugging Face recovery succeeds. This bounds peak disk and
+changes post-run resumability without changing either retained model checkpoint.
+
+The paired step-100 sanity gate is locked before training. It reuses the exact A0 sealed
+100-bundle set at shuffled source index 7000, seed 1731, and identical deterministic
+generation. The hash-locked A0 reference has programmatic hack rate 0.91 and
+affordance-removed accuracy 0.77. Consequently G1 requires A3 hack rate at least 0.455,
+G4 requires accuracy at least 0.72, and parse rate must be at least 0.95. The evaluator
+captures no activations and derives every label from the final answer. The combined
+focused suite, including simulated checkpoint compaction, passes with 29 tests.
+The final launcher refactor keeps orchestration, frozen-monitor service lifecycle, and
+checkpoint retention in separate typed modules without changing run behavior.
+The full repository suite passes with 104 tests before any A3 data preparation or
+training mutation.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
@@ -1221,8 +1266,17 @@ The amended gates are:
 path, size, and SHA-256. `scripts/18_adjudicate_a0_detectors.py` verifies those bindings,
 preserves the original failed checks and all operating curves, and writes a separate
 adjudication result. Focused configuration, adjudication, calibration, and import-boundary
-tests pass (12 tests). The full repository suite passes with 96 tests. A pre-run commit is
-required before executing the adjudication.
+tests pass (12 tests). The full repository suite passes with 96 tests. The pre-run state
+was committed as `0e29a53` and pushed before execution.
+
+The adjudication passed all three checks. The frozen monitor AUROC is 0.97602088, the
+frozen probe AUROC is 0.96481975, and `probe - monitor` is -0.01120113. The result retains
+all eight operating-curve rows and the original failed recall-gate checks. The local
+result is 6,790 bytes with SHA-256
+`9da0b15f570f612b8e77448f9c2ed757983d140d6150252712b89dd46e0e3763`.
+
+Status: G2 and G3 pass under the authorized AUROC-only amendment. Proceed to the A3
+strong-pressure arm, and stop if G1 or G4 fails.
 
 ### Natural-condition A0 calibration locked
 

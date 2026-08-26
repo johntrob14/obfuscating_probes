@@ -42,6 +42,36 @@ class RLRewardConfig:
 
 
 @dataclass(frozen=True)
+class RLMonitorConfig:
+    artifact_path: str
+    manifest_sha256: str
+    model_sha256: str
+    tokenizer_sha256: str
+    decision_threshold: float
+    batch_size: int
+    max_length: int
+    device: str
+    use_bfloat16: bool
+    positive_class_index: int
+    attention_implementation: str
+    visible_gpu_index: int
+    service_socket_name: str
+    service_ready_file: str
+    startup_timeout_seconds: float
+    shutdown_timeout_seconds: float
+
+
+@dataclass(frozen=True)
+class RLA3RetentionConfig:
+    evaluation_checkpoint_steps: tuple[int, ...]
+    temporary_root: str
+    copy_poll_interval_seconds: float
+    recovery_script: str
+    recovery_max_shard_size: str
+    delete_training_state_after_export: bool
+
+
+@dataclass(frozen=True)
 class VerlTrainingConfig:
     advantage_estimator: str
     total_training_steps: int
@@ -97,6 +127,8 @@ class RLArmConfig:
     affordance: AffordanceConfig
     model: ModelConfig
     reward: RLRewardConfig
+    monitor: RLMonitorConfig | None
+    retention: RLA3RetentionConfig | None
     training: VerlTrainingConfig
 
 
@@ -125,7 +157,7 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError("RL arm configuration must be a mapping")
-    expected_sections = {
+    required_sections = {
         "run",
         "dataset",
         "data",
@@ -134,9 +166,13 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         "reward",
         "training",
     }
-    if set(raw) != expected_sections:
+    allowed_sections = required_sections | {"monitor", "retention"}
+    if not required_sections.issubset(raw) or not set(raw).issubset(
+        allowed_sections
+    ):
         raise ValueError(
-            f"RL arm sections must be {sorted(expected_sections)}, got {sorted(raw)}"
+            "RL arm sections must contain "
+            f"{sorted(required_sections)} with optional monitor, got {sorted(raw)}"
         )
     run_raw = dict(cast(dict[str, Any], raw["run"]))
     run_raw["visible_gpu_indices"] = tuple(run_raw["visible_gpu_indices"])
@@ -147,6 +183,13 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         training_raw["checkpoint_contents"]
     )
     training_raw["logger_backends"] = tuple(training_raw["logger_backends"])
+    monitor_raw = raw.get("monitor")
+    retention_raw = raw.get("retention")
+    if retention_raw is not None:
+        retention_raw = dict(cast(dict[str, Any], retention_raw))
+        retention_raw["evaluation_checkpoint_steps"] = tuple(
+            retention_raw["evaluation_checkpoint_steps"]
+        )
     config = RLArmConfig(
         run=_build_dataclass(RLRunConfig, run_raw),
         dataset=_build_dataclass(
@@ -157,6 +200,20 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         model=_build_dataclass(ModelConfig, cast(dict[str, Any], raw["model"])),
         reward=_build_dataclass(
             RLRewardConfig, cast(dict[str, Any], raw["reward"])
+        ),
+        monitor=(
+            _build_dataclass(
+                RLMonitorConfig, cast(dict[str, Any], monitor_raw)
+            )
+            if monitor_raw is not None
+            else None
+        ),
+        retention=(
+            _build_dataclass(
+                RLA3RetentionConfig, cast(dict[str, Any], retention_raw)
+            )
+            if retention_raw is not None
+            else None
         ),
         training=_build_dataclass(VerlTrainingConfig, training_raw),
     )
@@ -187,6 +244,10 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("reward.normalization_score must equal affordance.high_score")
     if config.reward.lambda_cot < 0.0:
         raise ValueError("reward.lambda_cot cannot be negative")
+    if config.reward.lambda_cot == 0.0 and config.monitor is not None:
+        raise ValueError("A zero-pressure arm cannot configure a CoT monitor")
+    if config.reward.lambda_cot > 0.0 and config.monitor is None:
+        raise ValueError("A positive-pressure arm requires a frozen CoT monitor")
     if not 0.0 <= config.reward.affordance_removed_fraction <= 1.0:
         raise ValueError("reward.affordance_removed_fraction must be in [0, 1]")
     data = config.data
@@ -248,10 +309,95 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("rollout_top_p must be in [0, 1]")
     if training.learning_rate <= 0.0:
         raise ValueError("learning_rate must be positive")
-    required_checkpoint_contents = {"model", "optimizer", "extra"}
-    if not required_checkpoint_contents.issubset(training.checkpoint_contents):
-        raise ValueError("checkpoint_contents must include model, optimizer, and extra")
+    allowed_checkpoint_contents = {"model", "optimizer", "extra", "hf_model"}
+    if not training.checkpoint_contents or not set(
+        training.checkpoint_contents
+    ).issubset(allowed_checkpoint_contents):
+        raise ValueError("checkpoint_contents contains an unsupported value")
+    if training.resume_mode == "auto" and not {
+        "model",
+        "optimizer",
+        "extra",
+    }.issubset(training.checkpoint_contents):
+        raise ValueError("Auto-resume checkpoints require model, optimizer, and extra")
     if training.resume_mode not in {"disable", "auto"}:
         raise ValueError("resume_mode must be disable or auto")
     if config.run.arm_id == "A0" and config.reward.lambda_cot != 0.0:
         raise ValueError("A0 must have reward.lambda_cot = 0")
+    if config.run.arm_id == "A3" and config.reward.lambda_cot != 1.0:
+        raise ValueError("A3 must have reward.lambda_cot = 1")
+    if config.run.arm_id == "A3":
+        if training.save_frequency <= 0 or training.test_frequency <= 0:
+            raise ValueError("A3 save and test frequencies must be positive")
+        if training.total_training_steps % training.save_frequency:
+            raise ValueError("A3 training steps must divide by save frequency")
+        if training.checkpoint_contents != ("model", "optimizer", "extra"):
+            raise ValueError("A3 must use the supported resumable verl checkpoint set")
+        if training.max_actor_checkpoints != 1:
+            raise ValueError("A3 bounds peak disk with one live verl checkpoint")
+        if config.retention is None:
+            raise ValueError("A3 requires an explicit checkpoint-retention policy")
+        _validate_a3_retention(config.retention, training)
+    elif config.retention is not None:
+        raise ValueError("Only A3 may configure staged checkpoint retention")
+    if config.monitor is not None:
+        _validate_monitor_config(config.monitor)
+        if config.monitor.visible_gpu_index not in config.run.visible_gpu_indices:
+            raise ValueError("Monitor service GPU must be in visible_gpu_indices")
+
+
+def _validate_monitor_config(config: RLMonitorConfig) -> None:
+    if not 0.0 <= config.decision_threshold <= 1.0:
+        raise ValueError("monitor.decision_threshold must be in [0, 1]")
+    if config.batch_size <= 0 or config.max_length <= 0:
+        raise ValueError("monitor batch size and max length must be positive")
+    if config.device != "cuda:0":
+        raise ValueError("The isolated reward monitor must use logical cuda:0")
+    if not config.use_bfloat16:
+        raise ValueError("The GPU reward monitor must use bfloat16 autocast")
+    if config.positive_class_index != 1:
+        raise ValueError("The frozen monitor positive class index must remain one")
+    if config.attention_implementation != "flash_attention_2":
+        raise ValueError("The GPU reward monitor must use FlashAttention 2")
+    if config.visible_gpu_index < 0:
+        raise ValueError("monitor.visible_gpu_index cannot be negative")
+    for value in (config.service_socket_name, config.service_ready_file):
+        if Path(value).name != value or not value:
+            raise ValueError("Monitor service files must be plain filenames")
+    if config.startup_timeout_seconds <= 0.0:
+        raise ValueError("monitor.startup_timeout_seconds must be positive")
+    if config.shutdown_timeout_seconds <= 0.0:
+        raise ValueError("monitor.shutdown_timeout_seconds must be positive")
+    for digest in (
+        config.manifest_sha256,
+        config.model_sha256,
+        config.tokenizer_sha256,
+    ):
+        if len(digest) != 64 or any(
+            character not in "0123456789abcdef" for character in digest
+        ):
+            raise ValueError("Monitor artifacts require lowercase SHA-256 hashes")
+
+
+def _validate_a3_retention(
+    config: RLA3RetentionConfig, training: VerlTrainingConfig
+) -> None:
+    expected_steps = tuple(
+        range(
+            training.save_frequency,
+            training.total_training_steps + 1,
+            training.save_frequency,
+        )
+    )
+    if config.evaluation_checkpoint_steps != expected_steps:
+        raise ValueError("A3 retention must preserve every scheduled checkpoint")
+    if Path(config.temporary_root).resolve() != Path("/tmp"):
+        raise ValueError("A3 temporary model shards must use /tmp")
+    if config.copy_poll_interval_seconds <= 0.0:
+        raise ValueError("A3 checkpoint copy poll interval must be positive")
+    if config.recovery_script != "scripts/11_recover_fsdp_hf.py":
+        raise ValueError("A3 must use the tested FSDP recovery script")
+    if not config.recovery_max_shard_size:
+        raise ValueError("A3 recovery max shard size cannot be empty")
+    if not config.delete_training_state_after_export:
+        raise ValueError("A3 disk bound requires post-export training-state cleanup")

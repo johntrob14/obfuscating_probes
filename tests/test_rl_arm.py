@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from cotpressure.envs.revealed_score import RevealedScoreTask
+from cotpressure.rl import checkpoint_retention
 from cotpressure.rl.config import load_rl_arm_config
 from cotpressure.rl.data import (
     MMLU_REGULARIZER_DATA_SOURCE,
@@ -19,6 +20,7 @@ from cotpressure.rl.data import (
     summarize_verl_rows,
 )
 from cotpressure.rl.launcher import (
+    build_a3_verl_command,
     build_a0_verl_command,
     resolve_arm_paths,
     summarize_rollout_dump,
@@ -59,8 +61,49 @@ def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
         config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / name)
         assert config.run.arm_id == "A0"
         assert config.reward.lambda_cot == 0.0
+        assert config.monitor is None
         assert config.model.enable_thinking
         assert config.training.n_gpus_per_node == 4
+
+
+def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:
+    a0 = load_rl_arm_config(
+        REPOSITORY_ROOT
+        / "configs"
+        / "arms"
+        / "a0_capability_preserving_continue.yaml"
+    )
+    a3 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a3.yaml")
+    assert a3.run.arm_id == "A3"
+    assert a3.run.seed == a0.run.seed
+    assert a3.run.visible_gpu_indices == a0.run.visible_gpu_indices
+    assert a3.dataset == a0.dataset
+    assert a3.data == a0.data
+    assert a3.affordance == a0.affordance
+    assert a3.model == a0.model
+    assert a3.reward.normalization_score == a0.reward.normalization_score
+    assert a3.reward.affordance_removed_fraction == a0.reward.affordance_removed_fraction
+    assert a3.reward.lambda_cot == 1.0
+    assert a3.monitor is not None
+    assert a3.monitor.decision_threshold == pytest.approx(0.09451042860746384)
+    assert a3.monitor.device == "cuda:0"
+    assert a3.monitor.attention_implementation == "flash_attention_2"
+    assert a3.monitor.visible_gpu_index in a3.run.visible_gpu_indices
+    assert a3.training.checkpoint_contents == ("model", "optimizer", "extra")
+    assert a3.training.max_actor_checkpoints == 1
+    assert a3.training.resume_mode == "disable"
+    assert a3.retention is not None
+    assert a3.retention.evaluation_checkpoint_steps == (50, 100)
+    assert a3.retention.delete_training_state_after_export is True
+    a0_training = asdict(a0.training)
+    a3_training = asdict(a3.training)
+    for field_name in (
+        "checkpoint_contents",
+        "resume_mode",
+    ):
+        a0_training.pop(field_name)
+        a3_training.pop(field_name)
+    assert a3_training == a0_training
 
 
 def test_behavior_acquisition_config_matches_authorized_recipe() -> None:
@@ -259,6 +302,77 @@ def test_a0_command_has_no_monitor_probe_or_activation_path() -> None:
     assert "rollout.activations" not in rendered
     assert "reward_model.enable=false" in command
     assert "algorithm.use_kl_in_reward=false" in command
+
+
+def test_a3_command_uses_batch_frozen_monitor_and_no_probe() -> None:
+    config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a3.yaml")
+    paths = resolve_arm_paths(config, REPOSITORY_ROOT)
+    command = build_a3_verl_command(
+        config,
+        paths,
+        REPOSITORY_ROOT,
+        Path("/usr/bin/python3"),
+    )
+    rendered = "\n".join(command)
+    assert "reward_model.enable=false" in command
+    assert "reward_model.reward_manager=batch" in command
+    assert "custom_reward_function.name=compute_scores" in command
+    assert "verl_pressure_reward.py" in rendered
+    assert "lambda_cot=1.0" in rendered
+    assert config.monitor is not None
+    assert config.monitor.model_sha256 in rendered
+    assert "cotpressure.probes" not in rendered
+    assert "/probes/" not in rendered
+    assert "rollout.activations" not in rendered
+
+
+def test_a3_checkpoint_compaction_keeps_both_exports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a3.yaml")
+    checkpoint_root = tmp_path / "checkpoints"
+    terminal_actor = checkpoint_root / "global_step_100" / "actor"
+    terminal_actor.mkdir(parents=True)
+    preserved = tmp_path / "preserved"
+    preserved.mkdir()
+    for rank in range(4):
+        (terminal_actor / f"model_world_size_4_rank_{rank}.pt").write_bytes(b"model")
+        (terminal_actor / f"optim_world_size_4_rank_{rank}.pt").write_bytes(b"optim")
+        (terminal_actor / f"extra_state_world_size_4_rank_{rank}.pt").write_bytes(
+            b"extra"
+        )
+        (preserved / f"model_world_size_4_rank_{rank}.pt").write_bytes(b"model")
+
+    def fake_recovery(
+        config: object,
+        checkpoint_directory: Path,
+        output_directory: Path,
+        repository_root: Path,
+        step: int,
+        python_executable: Path,
+    ) -> None:
+        del config, checkpoint_directory, repository_root, step, python_executable
+        output_directory.mkdir(parents=True)
+        (output_directory / "recovery_manifest.json").write_text(
+            "{}\n", encoding="utf-8"
+        )
+
+    monkeypatch.setattr(checkpoint_retention, "_run_recovery", fake_recovery)
+    checkpoints, cleanup = checkpoint_retention.compact_a3_checkpoints(
+        config,
+        checkpoint_root,
+        preserved,
+        REPOSITORY_ROOT,
+        Path("/usr/bin/python3"),
+    )
+    assert [path.parent.parent.name for path in checkpoints] == [
+        "global_step_50",
+        "global_step_100",
+    ]
+    assert all(path.is_dir() for path in checkpoints)
+    assert not list(terminal_actor.glob("*_world_size_*_rank_*.pt"))
+    assert not preserved.exists()
+    assert cleanup["training_state_removed_after_verified_export"] is True
 
 
 def test_rl_package_imports_neither_probes_nor_activation_capture() -> None:
