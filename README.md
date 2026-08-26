@@ -124,9 +124,12 @@ The authorized recovery promotes a supervised CoT-only ModernBERT classifier to 
 primary reward and evaluation monitor, while retaining prompted Qwen3-8B as a secondary
 detector. Its A0 validation achieved AUROC 0.9446 but recall 0.708 at 2.8% FPR, failing
 the locked 0.80 recall gate. The artifact is rejected and work is stopped before
-calibration recovery or RL. The authorized final recovery compares base and large across
+calibration recovery or RL. The authorized final recovery compared base and large across
 three seeds using validation AUROC only, while preserving the already frozen activation
-probe unchanged.
+probe unchanged. ModernBERT-large seed 1737 passed the A0 validation gate with AUROC
+0.998888 and recall 0.996 at 2.8% achieved FPR. It is now frozen as the primary CoT-only
+reward and evaluation monitor. The next build step is checkpoint-local calibration on
+natural non-hacking rollouts.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

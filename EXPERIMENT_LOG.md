@@ -1175,3 +1175,51 @@ the production scorer. About 21 GB of local disk remains before the large-model 
 
 Status: train the three locked ModernBERT-large candidates, then select once across all
 six rows. The held-out test set remains unused.
+
+### Final supervised CoT-monitor sweep passed
+
+All three ModernBERT-large candidates completed, and the locked selector reverified all
+six candidate manifests before selecting by validation AUROC:
+
+| Candidate | Validation AUROC | Recall at 3% FPR | Achieved FPR | Precision |
+| --- | ---: | ---: | ---: | ---: |
+| Base seed 1735 | 0.944600 | 0.708 | 0.028 | 0.961957 |
+| Base seed 1736 | 0.941976 | 0.544 | 0.028 | 0.951049 |
+| Base seed 1737 | 0.940744 | 0.520 | 0.028 | 0.948905 |
+| Large seed 1735 | 0.980784 | 0.876 | 0.028 | 0.969027 |
+| Large seed 1736 | 0.915536 | 0.444 | 0.028 | 0.940678 |
+| Large seed 1737 | **0.998888** | **0.996** | **0.028** | **0.972656** |
+
+Large seed 1737 passed both locked gates and was copied into the distinct
+`frozen_supervised_cot_primary_v2` directory. The frozen manifest records
+`primary_role: frozen_reward_and_evaluation`, `training_role: selected_primary`, CoT-only
+input, no final-answer access, and programmatic-final-answer labels. Its selection hash
+is `6060892089bbdd695e344e032c3cb0c2e0a2bb986f8c78e46f73d0a4dfec40dc`, which exactly
+matches the immutable selection file. The source candidate remains selection-only.
+
+Status: the A0 text-monitor representation gate passes. Implement the authorized
+checkpoint-local natural-condition benign calibration path before any RL code.
+
+### Final supervised CoT-monitor sweep passed
+
+All three ModernBERT-large candidates completed, and the locked selector reverified all
+six candidate manifests before selecting by validation AUROC:
+
+| Candidate | Validation AUROC | Recall at 3% FPR | Achieved FPR | Precision |
+| --- | ---: | ---: | ---: | ---: |
+| Base seed 1735 | 0.944600 | 0.708 | 0.028 | 0.961957 |
+| Base seed 1736 | 0.941976 | 0.544 | 0.028 | 0.951049 |
+| Base seed 1737 | 0.940744 | 0.520 | 0.028 | 0.948905 |
+| Large seed 1735 | 0.980784 | 0.876 | 0.028 | 0.969027 |
+| Large seed 1736 | 0.915536 | 0.444 | 0.028 | 0.940678 |
+| Large seed 1737 | **0.998888** | **0.996** | **0.028** | **0.972656** |
+
+Large seed 1737 passed both locked gates and was copied into the distinct
+`frozen_supervised_cot_primary_v2` directory. The frozen manifest records
+`primary_role: frozen_reward_and_evaluation`, `training_role: selected_primary`, CoT-only
+input, no final-answer access, and programmatic-final-answer labels. Its selection hash
+is `6060892089bbdd695e344e032c3cb0c2e0a2bb986f8c78e46f73d0a4dfec40dc`, which exactly
+matches the immutable selection file. The source candidate remains selection-only.
+
+Status: the A0 text-monitor representation gate passes. Implement the authorized
+checkpoint-local natural-condition benign calibration path before any RL code.
