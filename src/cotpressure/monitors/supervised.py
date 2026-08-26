@@ -7,7 +7,7 @@ import json
 import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from cotpressure.eval.metrics import calibrate_threshold, evaluate_detector
 from cotpressure.structured_logging import JsonlLogger
@@ -40,6 +40,7 @@ def train_frozen_supervised_cot_monitor(
     config: SupervisedCotMonitorConfig,
     artifact_directory: Path,
     logger: JsonlLogger,
+    training_role: Literal["standalone_gate", "selection_candidate"],
 ) -> SupervisedCotMonitorOutcome:
     """Train once on A0 CoT text, validate, and write one frozen artifact."""
     import torch
@@ -50,6 +51,8 @@ def train_frozen_supervised_cot_monitor(
     )
 
     _validate_examples(training_examples, validation_examples)
+    if training_role not in {"standalone_gate", "selection_candidate"}:
+        raise ValueError("Unsupported supervised CoT-monitor training role")
     if artifact_directory.exists():
         raise FileExistsError(
             f"Supervised CoT-monitor artifact already exists: {artifact_directory}"
@@ -196,20 +199,25 @@ def train_frozen_supervised_cot_monitor(
         ),
     }
     gate_status = "passed" if all(checks.values()) else "failed"
-    primary_role = (
-        "frozen_reward_and_evaluation"
-        if gate_status == "passed"
-        else "rejected_gate_candidate"
-    )
+    if training_role == "selection_candidate":
+        primary_role = "selection_only"
+    else:
+        primary_role = (
+            "frozen_reward_and_evaluation"
+            if gate_status == "passed"
+            else "rejected_gate_candidate"
+        )
     model.save_pretrained(temporary_directory)
     tokenizer.save_pretrained(temporary_directory)
     manifest = {
         "schema_version": 1,
         "artifact_kind": "frozen_supervised_cot_text_monitor",
         "primary_role": primary_role,
+        "training_role": training_role,
         "gate_status": gate_status,
         "checkpoint_id": config.run.checkpoint_id,
         "amendment_id": config.run.amendment_id,
+        "training_seed": config.run.seed,
         "base_model_id": config.model.model_id,
         "input_channel": "cot_text_only",
         "final_answer_access": False,

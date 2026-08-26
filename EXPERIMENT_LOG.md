@@ -1117,3 +1117,42 @@ for fitting or gating.
 Status: stop before natural-condition calibration recovery or RL and request a design
 decision. Changing model capacity, loss, data volume, or the recall gate is a new monitor
 amendment.
+
+### Final supervised monitor sweep authorized
+
+The user authorized a final validation-only sweep to give both monitoring approaches the
+best defensible pre-RL chance. The activation probe already searched 540 combinations of
+five linear candidates, three seeds, and 36 layers, then froze layer 19 before held-out
+scoring. Because its held-out result is open, its weights and selection cannot be changed.
+
+The text-monitor sweep is locked in
+`configs/causal_a0_supervised_cot_monitor_sweep.yaml`:
+
+- Architectures: `answerdotai/ModernBERT-base` and
+  `answerdotai/ModernBERT-large`.
+- Seeds: 1735, 1736, and 1737 for each architecture.
+- Candidate count: six, with the exact failed base seed-1735 artifact reused by hash.
+- Selection: highest validation AUROC only, with configuration order as the exact-tie
+  rule. Recall is not a selection criterion.
+- Gates: unchanged AUROC at least 0.90 and recall at least 0.80 at 3% validation FPR.
+- Data and training: unchanged balanced A0 train and validation splits, 2,048-token CoT
+  limit, three epochs, `2e-5` learning rate, 0.01 weight decay, 10% warmup, and effective
+  batch size 32.
+- Isolation: all candidate artifacts are selection-only. Only a selected gate-passing
+  candidate can be copied into the distinct frozen reward-and-evaluation primary path.
+
+The sweep is bound to the original monitor config at 1,446 bytes and SHA-256
+`51280b0f3e997dca0723af98e2c8b7c5103dcba9128e93da9a6041ac00c32f60`, the reused
+manifest at 2,089 bytes and SHA-256
+`840ef1068fb36c3406e20e3915c6364187603c713c075966e5eb75d819fc54b1`, and the reused
+validation scores at 28,941 bytes and SHA-256
+`811423cc9a0d07c2117c10e08d4b88b0a852bab48b06178404b56a8adc4491a2`.
+
+The implementation passed all 88 repository tests. The production scorer rejects both
+failed-gate and selection-only artifacts, candidate manifests must reproduce the locked
+model and gate configurations, and the runner contains no held-out test-group path. The
+installed Transformers stack resolved `answerdotai/ModernBERT-large` as a 28-layer,
+1,024-hidden-size ModernBERT model with an 8,192-token maximum.
+
+Status: commit and push the verified sweep, then train the five missing candidates. No
+held-out test scoring, calibration recovery, or RL occurs during selection.

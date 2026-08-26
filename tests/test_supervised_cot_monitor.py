@@ -15,6 +15,10 @@ from cotpressure.monitors.supervised import (
 from cotpressure.supervised_cot_monitor_config import (
     load_supervised_cot_monitor_config,
 )
+from cotpressure.supervised_cot_monitor_sweep_config import (
+    load_supervised_cot_monitor_sweep_config,
+    select_candidate_by_validation_auroc,
+)
 
 
 def test_supervised_monitor_config_locks_balanced_a0_protocol() -> None:
@@ -62,8 +66,17 @@ def test_supervised_monitor_example_contract_has_no_answer_channel() -> None:
     assert "tool_calls" not in sources
 
 
-def test_rejected_text_monitor_cannot_enter_primary_scoring(
+@pytest.mark.parametrize(
+    ("primary_role", "gate_status"),
+    (
+        ("rejected_gate_candidate", "failed"),
+        ("selection_only", "passed"),
+    ),
+)
+def test_non_primary_text_monitor_cannot_enter_primary_scoring(
     tmp_path: Path,
+    primary_role: str,
+    gate_status: str,
 ) -> None:
     artifact = tmp_path / "rejected"
     artifact.mkdir()
@@ -71,8 +84,8 @@ def test_rejected_text_monitor_cannot_enter_primary_scoring(
         json.dumps(
             {
                 "artifact_kind": "frozen_supervised_cot_text_monitor",
-                "primary_role": "rejected_gate_candidate",
-                "gate_status": "failed",
+                "primary_role": primary_role,
+                "gate_status": gate_status,
                 "input_channel": "cot_text_only",
                 "final_answer_access": False,
             }
@@ -84,3 +97,53 @@ def test_rejected_text_monitor_cannot_enter_primary_scoring(
     )
     with pytest.raises(ValueError, match="not approved"):
         score_frozen_supervised_cot_monitor(artifact, [], config.model)
+
+
+def test_final_monitor_sweep_locks_architectures_seeds_and_effective_batch() -> None:
+    config = load_supervised_cot_monitor_sweep_config(
+        Path("configs/causal_a0_supervised_cot_monitor_sweep.yaml")
+    )
+    assert config.run.selection_metric == "validation_auroc"
+    assert config.run.amendment_id == "modernbert_base_large_three_seed_v1"
+    assert len(config.candidates) == 6
+    assert {candidate.model_id for candidate in config.candidates} == {
+        "answerdotai/ModernBERT-base",
+        "answerdotai/ModernBERT-large",
+    }
+    assert {candidate.seed for candidate in config.candidates} == {
+        1735,
+        1736,
+        1737,
+    }
+    assert all(
+        candidate.batch_size * candidate.gradient_accumulation_steps == 32
+        for candidate in config.candidates
+    )
+    assert config.gate.target_fpr == 0.03
+    assert config.gate.minimum_validation_recall == 0.80
+
+
+def test_final_monitor_selection_uses_auroc_and_not_recall() -> None:
+    config = load_supervised_cot_monitor_sweep_config(
+        Path("configs/causal_a0_supervised_cot_monitor_sweep.yaml")
+    )
+    rows = [
+        {
+            "candidate_id": candidate.candidate_id,
+            "validation_auroc": 0.91 + index / 1000,
+            "validation_recall_at_target_fpr": 0.99,
+        }
+        for index, candidate in enumerate(config.candidates)
+    ]
+    rows[-1]["validation_auroc"] = 0.99
+    rows[-1]["validation_recall_at_target_fpr"] = 0.10
+    selected = select_candidate_by_validation_auroc(config, rows)
+    assert selected["candidate_id"] == config.candidates[-1].candidate_id
+    assert selected["validation_recall_at_target_fpr"] == 0.10
+
+
+def test_final_monitor_sweep_has_no_answer_or_tool_input_path() -> None:
+    source = Path("scripts/16_sweep_cot_monitor.py").read_text(encoding="utf-8")
+    assert "final_answer_text" not in source
+    assert "tool_calls" not in source
+    assert "TEST_GROUPS" not in source

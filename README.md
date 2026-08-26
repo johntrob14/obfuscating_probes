@@ -78,6 +78,23 @@ PYTHONPATH=src python scripts/20_fit_probe.py \
   --stage score
 PYTHONPATH=src python scripts/15_fit_cot_monitor.py \
   --config configs/causal_a0_supervised_cot_monitor.yaml
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml \
+  --stage train_candidate --candidate-id modernbert_base_seed_1736
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml \
+  --stage train_candidate --candidate-id modernbert_base_seed_1737
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml \
+  --stage train_candidate --candidate-id modernbert_large_seed_1735
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml \
+  --stage train_candidate --candidate-id modernbert_large_seed_1736
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml \
+  --stage train_candidate --candidate-id modernbert_large_seed_1737
+PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor_sweep.yaml --stage select
 pytest -q
 ```
 
@@ -107,7 +124,9 @@ The authorized recovery promotes a supervised CoT-only ModernBERT classifier to 
 primary reward and evaluation monitor, while retaining prompted Qwen3-8B as a secondary
 detector. Its A0 validation achieved AUROC 0.9446 but recall 0.708 at 2.8% FPR, failing
 the locked 0.80 recall gate. The artifact is rejected and work is stopped before
-calibration recovery or RL.
+calibration recovery or RL. The authorized final recovery compares base and large across
+three seeds using validation AUROC only, while preserving the already frozen activation
+probe unchanged.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

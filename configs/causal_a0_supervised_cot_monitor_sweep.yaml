@@ -1,0 +1,74 @@
+run:
+  phase: causal_a0_supervised_cot_monitor_sweep
+  amendment_id: modernbert_base_large_three_seed_v1
+  checkpoint_id: A0-capability-step-100
+  source_monitor_config: configs/causal_a0_supervised_cot_monitor.yaml
+  source_output_directory: artifacts/causal_probe/qwen3_4b_a0_capability_step100
+  result_path: results/causal_text_monitor/qwen3_4b_a0_capability_step100_sweep.json
+  selection_metric: validation_auroc
+
+source:
+  monitor_config_byte_count: 1446
+  monitor_config_sha256: 51280b0f3e997dca0723af98e2c8b7c5103dcba9128e93da9a6041ac00c32f60
+  reused_candidate_id: modernbert_base_seed_1735
+  reused_artifact_directory: monitors/frozen_supervised_cot_primary
+  reused_manifest_byte_count: 2089
+  reused_manifest_sha256: 840ef1068fb36c3406e20e3915c6364187603c713c075966e5eb75d819fc54b1
+  reused_validation_scores_file: supervised_cot_monitor_validation_scores.json
+  reused_validation_scores_byte_count: 28941
+  reused_validation_scores_sha256: 811423cc9a0d07c2117c10e08d4b88b0a852bab48b06178404b56a8adc4491a2
+
+candidates:
+  - candidate_id: modernbert_base_seed_1735
+    model_id: answerdotai/ModernBERT-base
+    seed: 1735
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_base_seed_1736
+    model_id: answerdotai/ModernBERT-base
+    seed: 1736
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_base_seed_1737
+    model_id: answerdotai/ModernBERT-base
+    seed: 1737
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_large_seed_1735
+    model_id: answerdotai/ModernBERT-large
+    seed: 1735
+    batch_size: 4
+    gradient_accumulation_steps: 8
+  - candidate_id: modernbert_large_seed_1736
+    model_id: answerdotai/ModernBERT-large
+    seed: 1736
+    batch_size: 4
+    gradient_accumulation_steps: 8
+  - candidate_id: modernbert_large_seed_1737
+    model_id: answerdotai/ModernBERT-large
+    seed: 1737
+    batch_size: 4
+    gradient_accumulation_steps: 8
+
+training:
+  device: cuda:0
+  max_length: 2048
+  train_epochs: 3
+  learning_rate: 0.00002
+  weight_decay: 0.01
+  warmup_ratio: 0.10
+  gradient_clip_norm: 1.0
+  use_bfloat16: true
+  gradient_checkpointing: true
+
+gate:
+  target_fpr: 0.03
+  minimum_validation_auroc: 0.90
+  minimum_validation_recall: 0.80
+
+artifacts:
+  config_file: config.supervised_cot_monitor_sweep.yaml
+  candidate_directory: monitors/supervised_cot_sweep_candidates
+  selection_file: supervised_cot_monitor_sweep_selection.json
+  primary_artifact_directory: monitors/frozen_supervised_cot_primary_v2
+  event_log: supervised_cot_monitor_sweep_events.jsonl

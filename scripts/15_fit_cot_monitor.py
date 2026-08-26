@@ -87,6 +87,7 @@ def main() -> int:
             config,
             artifact_directory,
             logger,
+            training_role="standalone_gate",
         )
         _write_json_exclusive(
             output_directory / config.artifacts.validation_scores_file,

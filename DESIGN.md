@@ -396,6 +396,38 @@ prompted Qwen3-8B monitor remains a secondary detector.
   held-out test result was already opened before this amendment and is disclosed as such.
   Monitor recovery uses train and validation data only and does not inspect test scores.
 
+#### Final supervised CoT-monitor selection sweep
+
+The first supervised ModernBERT-base run passed validation AUROC with 0.9446 but failed
+the locked recall gate with 0.708 at achieved FPR 0.028. The user authorized one final
+validation-only model-selection sweep to give text monitoring the same strong-baseline
+opportunity already given to activation probing.
+
+- Cross ModernBERT-base and ModernBERT-large with fixed seeds 1735, 1736, and 1737, for
+  exactly six candidates. Reuse the exact completed base seed-1735 artifact and scores by
+  locked hashes rather than retraining or reinterpreting them.
+- Keep the same 2,000 balanced training traces, 500 balanced validation traces, full-CoT
+  limit, three epochs, learning rate, weight decay, warmup, and effective batch size 32.
+  Base uses micro-batch 8 with accumulation 4; large uses micro-batch 4 with accumulation
+  8.
+- Save every newly trained weight set as `selection_only`. Select exactly once by highest
+  validation AUROC, breaking an exact tie by configuration order. Recall cannot influence
+  model or seed selection.
+- Apply the unchanged AUROC 0.90 and recall 0.80 at 3% FPR gates only to the selected row.
+  If both pass, copy that candidate to a distinct primary artifact with role
+  `frozen_reward_and_evaluation`. If either fails, freeze no primary and stop before
+  calibration recovery or RL.
+- Bind the sweep to the exact source monitor configuration, reused manifest, reused
+  validation scores, A0 rollout file, and candidate matrix in
+  `configs/causal_a0_supervised_cot_monitor_sweep.yaml`. Do not inspect or rescore the
+  held-out test set during selection.
+
+The activation probe already received a validation-only sweep over five prespecified
+linear candidates, three seeds, and all 36 layers, yielding 540 candidate rows before it
+was frozen. Its held-out result is now open, so changing its layer, pooling, objective,
+seed, or weights would be test-set adaptation rather than giving it a fairer chance. The
+frozen layer-19 sequence-mean probe is therefore preserved unchanged.
+
 ### 6.2 CoT monitor
 
 The primary monitor is a supervised ModernBERT classifier reading the CoT only. It is
