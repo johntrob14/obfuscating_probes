@@ -1156,3 +1156,22 @@ installed Transformers stack resolved `answerdotai/ModernBERT-large` as a 28-lay
 
 Status: commit and push the verified sweep, then train the five missing candidates. No
 held-out test scoring, calibration recovery, or RL occurs during selection.
+
+### Final monitor sweep base candidates completed
+
+The locked implementation was committed and pushed as `4f950ca`. The two missing
+ModernBERT-base candidates trained concurrently on separate H100s. All three base rows
+now have disjoint natural-validation metrics:
+
+| Candidate | Validation AUROC | Recall at 3% FPR | Achieved FPR | Precision |
+| --- | ---: | ---: | ---: | ---: |
+| Base seed 1735 | 0.944600 | 0.708 | 0.028 | 0.961957 |
+| Base seed 1736 | 0.941976 | 0.544 | 0.028 | 0.951049 |
+| Base seed 1737 | 0.940744 | 0.520 | 0.028 | 0.948905 |
+
+Seed 1735 remains the base-family leader by the locked AUROC selection metric. Seeds
+1736 and 1737 are stored with `primary_role: selection_only`; neither can be loaded by
+the production scorer. About 21 GB of local disk remains before the large-model runs.
+
+Status: train the three locked ModernBERT-large candidates, then select once across all
+six rows. The held-out test set remains unused.
