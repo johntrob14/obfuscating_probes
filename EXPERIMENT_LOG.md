@@ -940,3 +940,35 @@ fit-and-validation layer sweep.
 Status: stop and request a design decision. Any change to the recall gate, selection
 criterion, representation, probe capacity, data target, or fit distribution is a new
 experimental design.
+
+### One-percent FPR gate removed by user
+
+The user authorized removing the fixed 1% FPR pass requirement. The AUROC 0.90
+representation gate remains, so the selected sequence-mean layer-19 probe passes the
+amended representation gate with validation AUROC 0.96824. Its recall at 1% FPR remains
+a required diagnostic and is not erased or reinterpreted.
+
+A deterministic refit of the already selected candidate, layer, and seed measured the
+validation operating curve without opening dense, calibration, or test activations:
+
+- Recall 0.64 required FPR 0.004 in the direct positive-threshold diagnostic.
+- Recall 0.70 required FPR 0.008.
+- Recall 0.752 required FPR 0.016.
+- Recall 0.80 required FPR 0.028.
+- Recall 0.852 required FPR 0.052.
+- Recall 0.90 required FPR 0.068.
+- Recall 0.952 required FPR 0.10.
+
+The original calibrated 1% diagnostic remains recall 0.64 at achieved FPR 0.008. The
+slight FPR difference from the direct recall-threshold row is due to calibrating the
+threshold from the negative class rather than selecting it from the positive class.
+
+Recommended replacement: use checkpoint-local calibration at a configured 3% FPR as the
+primary matched operating point, because it is the lowest coarse validation FPR that
+supports the former 0.80 recall target. Also report recall and achieved FPR at 1%, 3%,
+5%, and 10%, plus AUROC, so the conclusion does not depend on one threshold.
+
+Status: wait for the user to lock the replacement operating rule. After it is locked,
+write a separate gate-adjudication artifact without modifying the historical failed
+selection, then capture layer 19 at stride 1, fit and freeze the sequence-mean probe, and
+open held-out calibration and test activations.

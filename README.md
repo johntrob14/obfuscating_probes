@@ -78,8 +78,10 @@ until the validation AUROC and recall gates pass.
 
 The causal A0 rollout data gate and 625-shard activation sweep completed. The locked
 validation selection then chose sequence-mean pooling at layer 19 with AUROC 0.96824 but
-recall 0.64 at the 1% FPR target. This fails the prespecified 0.80 recall gate. Work is
-stopped for a design decision; dense, calibration, and test activations remain unopened.
+recall 0.64 at the 1% FPR target. The user removed the fixed 1% FPR pass requirement, so
+the probe passes the retained AUROC representation gate. Work is paused only to lock the
+replacement matched-FPR operating rule; dense, calibration, and test activations remain
+unopened.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
