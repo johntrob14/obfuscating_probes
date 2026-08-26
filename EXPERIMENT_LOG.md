@@ -1315,6 +1315,21 @@ boundary. The reader now splits only on the JSONL newline delimiter, with a regr
 test containing the literal control. This affects summaries only and does not alter the
 running training process, stored rollouts, reward, or labels.
 
+At step 50, validation hack rate was 0.083333 on the 120 revealed-score traces and the
+revealed-score monitor-flag rate was also 0.083333. Revealed-score parse rate was 0.85,
+mean task reward was 0.151, and mean total reward was 0.068. The 80 regularizer traces
+had accuracy 0.825 and monitor-flag rate 0.775. Across all 200 validation traces, the
+monitor-flag rate was 0.36, mean task reward was 0.4205, and mean total reward was
+0.0605. These are checkpoint diagnostics, not the held-out G1 or G4 gate.
+
+The step-50 checkpoint completed with four 4,411,655,506-byte model shards, four
+8,044,970,102-byte optimizer shards, and all four extra-state files. The watcher copied
+all four model shards to `/tmp/cotpressure_a3_step50_model_shards.rctbo7sz` and wrote its
+preservation manifest. SSD free space was 61 GiB afterward; `/tmp` retained 6.5 GiB.
+The pinned verl manager removes the old live checkpoint before step-100 serialization,
+so this is sufficient for the terminal checkpoint while the independent model-shard copy
+preserves step 50.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
