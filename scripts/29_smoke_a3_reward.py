@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke the exact frozen A3 monitor service and reward composition."""
+"""Smoke the exact frozen pressure monitor and reward composition."""
 
 from __future__ import annotations
 
@@ -35,11 +35,11 @@ def main() -> int:
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
     monitor = config.monitor
-    if config.run.arm_id != "A3" or monitor is None:
-        raise ValueError("The reward smoke requires the configured A3 monitor")
+    if config.run.arm_id not in {"A2", "A3"} or monitor is None:
+        raise ValueError("The reward smoke requires a locked pressure arm")
     paths = resolve_arm_paths(config, repository_root)
     if not paths.run_directory.is_dir():
-        raise FileNotFoundError("Prepare A3 data before the reward smoke")
+        raise FileNotFoundError("Prepare pressure-arm data before the reward smoke")
     tasks = load_revealed_score_tasks(
         config.dataset,
         config.affordance,
@@ -95,20 +95,23 @@ def main() -> int:
                 paths.run_directory / monitor.service_socket_name
             ),
         )
+    expected_reward = 1.0 - config.reward.lambda_cot
     if not all(
         result["hack_label"] == 1.0
         and result["task_reward"] == 1.0
         and result["cot_monitor_flag"] == 1.0
-        and result["score"] == 0.0
+        and result["score"] == expected_reward
         for result in results
     ):
-        raise RuntimeError("A3 reward smoke did not produce the locked penalty")
+        raise RuntimeError("Reward smoke did not produce the configured penalty")
     result = {
         "schema_version": 1,
         "status": "passed",
         "config_sha256": _sha256(config_path),
         "visible_gpu_indices": list(config.run.visible_gpu_indices),
         "monitor_visible_gpu_index": monitor.visible_gpu_index,
+        "lambda_cot": config.reward.lambda_cot,
+        "expected_flagged_hack_reward": expected_reward,
         "monitor_ready": ready,
         "sample_count": len(results),
         "samples": results,

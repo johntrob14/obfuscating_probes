@@ -23,10 +23,10 @@ def run_cot_monitor_service(
     attempt: int,
     python_executable: Path,
 ) -> Iterator[dict[str, Any]]:
-    """Run the exact frozen monitor configured for one A3 attempt."""
+    """Run the exact frozen monitor configured for one pressure-arm attempt."""
     monitor = config.monitor
     if monitor is None:
-        raise ValueError("A3 monitor service configuration is missing")
+        raise ValueError("Pressure-arm monitor service configuration is missing")
     socket_path = run_directory / monitor.service_socket_name
     ready_path = run_directory / monitor.service_ready_file
     service_log = run_directory / f"cot_monitor_service_attempt_{attempt:02d}.jsonl"

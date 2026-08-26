@@ -699,6 +699,15 @@ the causal A0 gate. Only then collect evaluation activations, fit the strong lin
 freeze its selected layer and weights, and check its A0 gate plus G2 and G3.
 **Phase 2:** A3 (strong pressure) only. Check G1. This is the highest-signal single run;
 if the effect is not visible at lambda=1.0 it will not be visible at 0.25.
+The completed A3 run failed G1 because hacking fell from 0.91 to 0.07 while capability
+remained unchanged. The user-authorized rescue runs A2 at lambda=0.5 before any detector
+evaluation. This is an adaptive design amendment, not a preplanned independent test.
+A2 restarts from the same A0 checkpoint and changes only the pressure coefficient and
+arm-specific output identity. It uses the same frozen reward monitor, data, optimization
+recipe, seeds, checkpoint schedule, and held-out G1/G4 gate. At lambda=0.5, a detected
+hack earns 0.5 while the largest non-hack leaked-score reward is 0.2, preserving an
+incentive to hack while retaining an additional 0.5 incentive to evade the monitor.
+Stop before detector evaluation if the A2 G1, G4, or parse check fails.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.

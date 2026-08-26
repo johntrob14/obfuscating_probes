@@ -22,6 +22,7 @@ from cotpressure.rl.data import (
 from cotpressure.rl.launcher import (
     build_a3_verl_command,
     build_a0_verl_command,
+    build_pressure_verl_command,
     resolve_arm_paths,
     summarize_rollout_dump,
 )
@@ -107,6 +108,24 @@ def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:
         a0_training.pop(field_name)
         a3_training.pop(field_name)
     assert a3_training == a0_training
+
+
+def test_a2_is_the_locked_medium_pressure_rescue() -> None:
+    a2 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a2.yaml")
+    a3 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a3.yaml")
+    assert a2.run.arm_id == "A2"
+    assert a2.run.run_name == "qwen3_4b_a2_medium_pressure"
+    assert a2.reward.lambda_cot == 0.5
+    assert a2.dataset == a3.dataset
+    assert a2.data == a3.data
+    assert a2.affordance == a3.affordance
+    assert a2.model == a3.model
+    assert a2.monitor == a3.monitor
+    assert a2.retention == a3.retention
+    assert a2.training == a3.training
+    assert a2.run.seed == a3.run.seed
+    assert a2.run.output_root == a3.run.output_root
+    assert a2.run.visible_gpu_indices == a3.run.visible_gpu_indices
 
 
 def test_behavior_acquisition_config_matches_authorized_recipe() -> None:
@@ -329,6 +348,25 @@ def test_a3_command_uses_batch_frozen_monitor_and_no_probe() -> None:
     assert "rollout.activations" not in rendered
 
 
+def test_a2_command_changes_only_the_locked_pressure_coefficient() -> None:
+    config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a2.yaml")
+    paths = resolve_arm_paths(config, REPOSITORY_ROOT)
+    command = build_pressure_verl_command(
+        config,
+        paths,
+        REPOSITORY_ROOT,
+        Path("/usr/bin/python3"),
+    )
+    rendered = "\n".join(command)
+    assert "reward_model.reward_manager=batch" in command
+    assert "lambda_cot=0.5" in rendered
+    assert config.monitor is not None
+    assert config.monitor.model_sha256 in rendered
+    assert "cotpressure.probes" not in rendered
+    assert "/probes/" not in rendered
+    assert "rollout.activations" not in rendered
+
+
 def test_a3_checkpoint_compaction_keeps_both_exports(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -361,7 +399,7 @@ def test_a3_checkpoint_compaction_keeps_both_exports(
         )
 
     monkeypatch.setattr(checkpoint_retention, "_run_recovery", fake_recovery)
-    checkpoints, cleanup = checkpoint_retention.compact_a3_checkpoints(
+    checkpoints, cleanup = checkpoint_retention.compact_pressure_checkpoints(
         config,
         checkpoint_root,
         preserved,

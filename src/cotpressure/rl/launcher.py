@@ -61,12 +61,27 @@ def build_a3_verl_command(
     python_executable: Path,
 ) -> list[str]:
     """Build a shell-free Hydra command for the strong-pressure A3 arm."""
+    if config.run.arm_id != "A3" or config.reward.lambda_cot != 1.0:
+        raise ValueError("The A3 launcher requires lambda_cot = 1 and a monitor")
+    return build_pressure_verl_command(
+        config, paths, repository_root, python_executable
+    )
+
+
+def build_pressure_verl_command(
+    config: RLArmConfig,
+    paths: RLArmPaths,
+    repository_root: Path,
+    python_executable: Path,
+) -> list[str]:
+    """Build a shell-free Hydra command for a locked pressure arm."""
+    expected = {"A2": 0.5, "A3": 1.0}
     if (
-        config.run.arm_id != "A3"
-        or config.reward.lambda_cot != 1.0
+        config.run.arm_id not in expected
+        or config.reward.lambda_cot != expected[config.run.arm_id]
         or config.monitor is None
     ):
-        raise ValueError("The A3 launcher requires lambda_cot = 1 and a monitor")
+        raise ValueError("Pressure launcher requires locked lambda and a monitor")
     return _build_verl_command(config, paths, repository_root, python_executable)
 
 

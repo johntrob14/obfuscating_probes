@@ -160,6 +160,10 @@ step-100 held-out sanity gate retained affordance-removed accuracy at 0.77 but f
 hack rate fell from A0's 0.91 to 0.07, below the 0.455 floor. Its combined parse rate was
 0.915, also below the 0.95 floor. Detector evaluation is stopped pending a design
 decision to strengthen the hack affordance or reduce monitor pressure.
+The authorized rescue is A2 at lambda 0.5, restarted from the same A0 checkpoint with
+the same frozen reward monitor and training recipe. Its selection is explicitly adaptive
+to the observed A3 failure. A2 must pass the unchanged held-out G1, G4, and parse checks
+before any detector activations are captured.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

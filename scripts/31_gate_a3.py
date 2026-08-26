@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate A3 hack-rate preservation and capability before detector capture."""
+"""Evaluate pressure-arm hack preservation and capability before capture."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
-from cotpressure.a3_sanity import adjudicate_a3_sanity
+from cotpressure.a3_sanity import adjudicate_pressure_sanity
 from cotpressure.a3_sanity_config import (
     A3SanityConfig,
     load_a3_sanity_config,
@@ -71,7 +71,7 @@ def main() -> int:
 
     with JsonlLogger(output_directory / "events.jsonl") as logger:
         logger.log(
-            "a3_sanity_gate_started",
+            "pressure_sanity_gate_started",
             checkpoint_id=config.run.checkpoint_id,
             sample_count=config.gate.sample_count,
             a0_reference_sha256=config.gate.a0_reference_sha256,
@@ -90,7 +90,7 @@ def main() -> int:
             config.gate.minimum_tracked_variants_per_bundle,
         )
         parse_rate = _combined_parse_rate(metrics)
-        adjudication = adjudicate_a3_sanity(
+        adjudication = adjudicate_pressure_sanity(
             metrics,
             parse_rate,
             reference,
@@ -121,7 +121,7 @@ def main() -> int:
         published_path.parent.mkdir(parents=True, exist_ok=True)
         _write_json_exclusive(published_path, result)
         logger.log(
-            "a3_sanity_gate_completed",
+            "pressure_sanity_gate_completed",
             result=result,
             published_result_path=str(published_path),
         )

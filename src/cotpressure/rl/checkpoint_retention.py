@@ -1,4 +1,4 @@
-"""Bounded-disk retention and verified export for A3 checkpoints."""
+"""Bounded-disk retention and verified export for pressure checkpoints."""
 
 from __future__ import annotations
 
@@ -18,33 +18,35 @@ def verify_checkpoint_capacity(path: Path, required_free_bytes: int) -> int:
     available_bytes = shutil.disk_usage(path).free
     if available_bytes < required_free_bytes:
         raise RuntimeError(
-            "A3 checkpoint filesystem has "
+            "Pressure checkpoint filesystem has "
             f"{available_bytes} free bytes, requires {required_free_bytes}"
         )
     return available_bytes
 
 
 class IntermediateCheckpointPreserver:
-    """Copy the first A3 evaluation checkpoint before verl rotates it."""
+    """Copy the first pressure evaluation checkpoint before verl rotates it."""
 
     def __init__(self, config: RLArmConfig, checkpoint_root: Path) -> None:
         retention = config.retention
         if retention is None:
-            raise ValueError("A3 checkpoint retention configuration is missing")
+            raise ValueError("Pressure checkpoint retention is missing")
         self._world_size = config.training.n_gpus_per_node
         self._step = retention.evaluation_checkpoint_steps[0]
         self._checkpoint_root = checkpoint_root
         self._poll_seconds = retention.copy_poll_interval_seconds
         self._temporary_directory = Path(
             tempfile.mkdtemp(
-                prefix="cotpressure_a3_step50_model_shards.",
+                prefix=(
+                    f"cotpressure_{config.run.arm_id.lower()}_step50_model_shards."
+                ),
                 dir=retention.temporary_root,
             )
         )
         self._stop_event = threading.Event()
         self._thread = threading.Thread(
             target=self._run,
-            name="a3-step50-checkpoint-preserver",
+            name=f"{config.run.arm_id.lower()}-step50-checkpoint-preserver",
         )
         self._error: BaseException | None = None
         self._complete = False
@@ -56,9 +58,11 @@ class IntermediateCheckpointPreserver:
         self._stop_event.set()
         self._thread.join()
         if self._error is not None:
-            raise RuntimeError("A3 checkpoint preservation failed") from self._error
+            raise RuntimeError(
+                "Pressure checkpoint preservation failed"
+            ) from self._error
         if require_complete and not self._complete:
-            raise RuntimeError("A3 step-50 checkpoint was not preserved")
+            raise RuntimeError("Pressure step-50 checkpoint was not preserved")
         if self._complete:
             return self._temporary_directory
         self._temporary_directory.rmdir()
@@ -101,7 +105,7 @@ class IntermediateCheckpointPreserver:
         )
 
 
-def compact_a3_checkpoints(
+def compact_pressure_checkpoints(
     config: RLArmConfig,
     checkpoint_root: Path,
     preserved_shards: Path,
@@ -111,7 +115,7 @@ def compact_a3_checkpoints(
     """Export both evaluation steps and remove redundant training state."""
     retention = config.retention
     if retention is None:
-        raise ValueError("A3 checkpoint retention configuration is missing")
+        raise ValueError("Pressure checkpoint retention is missing")
     terminal_step = retention.evaluation_checkpoint_steps[-1]
     terminal_actor = checkpoint_root / f"global_step_{terminal_step}" / "actor"
     removed_optimizer_bytes = _delete_ranked_files(
@@ -176,14 +180,14 @@ def _expected_checkpoint_paths(
 ) -> list[Path]:
     retention = config.retention
     if retention is None:
-        raise ValueError("A3 checkpoint retention configuration is missing")
+        raise ValueError("Pressure checkpoint retention is missing")
     paths = [
         checkpoint_root / f"global_step_{step}" / "actor" / "huggingface"
         for step in retention.evaluation_checkpoint_steps
     ]
     missing = [path for path in paths if not path.is_dir()]
     if missing:
-        raise RuntimeError(f"A3 retained checkpoints are missing: {missing}")
+        raise RuntimeError(f"Pressure checkpoints are missing: {missing}")
     return paths
 
 
@@ -197,7 +201,7 @@ def _run_recovery(
 ) -> None:
     retention = config.retention
     if retention is None:
-        raise ValueError("A3 checkpoint retention configuration is missing")
+        raise ValueError("Pressure checkpoint retention is missing")
     recovery_script = repository_root / retention.recovery_script
     command = [
         str(python_executable.absolute()),
@@ -225,9 +229,11 @@ def _run_recovery(
             check=False,
         )
     if completed.returncode != 0:
-        raise RuntimeError(f"A3 checkpoint recovery failed at step {step}")
+        raise RuntimeError(f"Pressure checkpoint recovery failed at step {step}")
     if not (output_directory / "recovery_manifest.json").is_file():
-        raise RuntimeError(f"A3 checkpoint recovery manifest is missing at step {step}")
+        raise RuntimeError(
+            f"Pressure checkpoint recovery manifest is missing at step {step}"
+        )
 
 
 def _delete_ranked_files(

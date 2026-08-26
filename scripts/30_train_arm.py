@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch the locked A3 strong-pressure verl arm and publish its summary."""
+"""Launch one locked CoT-pressure verl arm and publish its summary."""
 
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ from typing import Any
 
 from cotpressure.rl.checkpoint_retention import (
     IntermediateCheckpointPreserver,
-    compact_a3_checkpoints,
+    compact_pressure_checkpoints,
     verify_checkpoint_capacity,
 )
 from cotpressure.rl.config import load_rl_arm_config
 from cotpressure.rl.launcher import (
-    build_a3_verl_command,
+    build_pressure_verl_command,
     resolve_arm_paths,
     summarize_rollout_dump,
 )
@@ -40,12 +40,17 @@ def main() -> int:
     repository_root = Path(__file__).resolve().parents[1]
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
-    if config.run.arm_id != "A3" or config.monitor is None:
-        raise ValueError("scripts/30_train_arm.py currently supports only A3")
+    if config.run.arm_id not in {"A2", "A3"} or config.monitor is None:
+        raise ValueError("scripts/30_train_arm.py supports locked A2 and A3 arms")
     paths = resolve_arm_paths(config, repository_root)
-    _verify_prepared_data(config_path, paths.manifest_file, paths.run_directory)
+    _verify_prepared_data(
+        config_path,
+        paths.manifest_file,
+        paths.run_directory,
+        config.run.arm_id,
+    )
     if config.retention is None:
-        raise ValueError("A3 checkpoint retention configuration is missing")
+        raise ValueError("Pressure checkpoint retention configuration is missing")
     available_checkpoint_bytes = verify_checkpoint_capacity(
         paths.run_directory,
         config.retention.minimum_checkpoint_free_bytes,
@@ -54,7 +59,7 @@ def main() -> int:
     attempt = _next_attempt(paths.run_directory)
     console_log = paths.run_directory / f"verl_console_attempt_{attempt:02d}.log"
     python_executable = Path(sys.executable)
-    command = build_a3_verl_command(
+    command = build_pressure_verl_command(
         config,
         paths,
         repository_root,
@@ -81,7 +86,8 @@ def main() -> int:
         python_executable,
     ) as monitor_ready, JsonlLogger(paths.event_log) as logger:
         logger.log(
-            "a3_training_started",
+            "pressure_training_started",
+            arm_id=config.run.arm_id,
             command_manifest=str(command_manifest),
             visible_gpu_indices=config.run.visible_gpu_indices,
             lambda_cot=config.reward.lambda_cot,
@@ -108,9 +114,10 @@ def main() -> int:
         finally:
             preserved_shards = preserver.finish(require_complete=return_code == 0)
         if return_code is None:
-            raise RuntimeError("A3 training process did not return an exit code")
+            raise RuntimeError("Pressure training process did not return an exit code")
         logger.log(
-            "a3_training_process_finished",
+            "pressure_training_process_finished",
+            arm_id=config.run.arm_id,
             attempt=attempt,
             return_code=return_code,
             console_log=str(console_log),
@@ -119,8 +126,8 @@ def main() -> int:
             return return_code
 
         if preserved_shards is None:
-            raise RuntimeError("A3 step-50 model shards were not preserved")
-        checkpoints, cleanup = compact_a3_checkpoints(
+            raise RuntimeError("Pressure step-50 model shards were not preserved")
+        checkpoints, cleanup = compact_pressure_checkpoints(
             config,
             paths.checkpoint_directory,
             preserved_shards,
@@ -128,7 +135,8 @@ def main() -> int:
             python_executable,
         )
         logger.log(
-            "a3_checkpoints_compacted",
+            "pressure_checkpoints_compacted",
+            arm_id=config.run.arm_id,
             checkpoint_paths=[str(path) for path in checkpoints],
             cleanup=cleanup,
         )
@@ -138,7 +146,7 @@ def main() -> int:
             key=lambda path: int(path.stem),
         )
         if not rollout_paths:
-            raise RuntimeError("A3 training wrote no structured rollout dumps")
+            raise RuntimeError("Pressure training wrote no rollout dumps")
         final_rollout_path = rollout_paths[-1]
         summary = summarize_rollout_dump([final_rollout_path])
         result = {
@@ -175,24 +183,32 @@ def main() -> int:
         result_path.parent.mkdir(parents=True, exist_ok=True)
         _write_json(result_path, result)
         logger.log(
-            "a3_training_completed", result=result, result_path=str(result_path)
+            "pressure_training_completed",
+            arm_id=config.run.arm_id,
+            result=result,
+            result_path=str(result_path),
         )
     print(json.dumps({"status": "complete", "result_path": str(result_path)}))
     return 0
 
 
 def _verify_prepared_data(
-    config_path: Path, manifest_path: Path, run_directory: Path
+    config_path: Path,
+    manifest_path: Path,
+    run_directory: Path,
+    expected_arm_id: str,
 ) -> None:
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Prepare RL data before training: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     digest = _sha256(config_path)
-    if manifest.get("arm_id") != "A3" or manifest.get("config_sha256") != digest:
-        raise ValueError("Prepared A3 data is bound to a different configuration")
+    if manifest.get("arm_id") != expected_arm_id or manifest.get(
+        "config_sha256"
+    ) != digest:
+        raise ValueError("Prepared pressure data is bound to another configuration")
     copied_config = run_directory / "config.yaml"
     if not copied_config.is_file() or _sha256(copied_config) != digest:
-        raise ValueError("Prepared A3 run config changed")
+        raise ValueError("Prepared pressure-arm config changed")
 
 
 def _run_and_tee(

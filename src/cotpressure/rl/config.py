@@ -62,7 +62,7 @@ class RLMonitorConfig:
 
 
 @dataclass(frozen=True)
-class RLA3RetentionConfig:
+class RLPressureRetentionConfig:
     evaluation_checkpoint_steps: tuple[int, ...]
     temporary_root: str
     copy_poll_interval_seconds: float
@@ -129,7 +129,7 @@ class RLArmConfig:
     model: ModelConfig
     reward: RLRewardConfig
     monitor: RLMonitorConfig | None
-    retention: RLA3RetentionConfig | None
+    retention: RLPressureRetentionConfig | None
     training: VerlTrainingConfig
 
 
@@ -211,7 +211,7 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         ),
         retention=(
             _build_dataclass(
-                RLA3RetentionConfig, cast(dict[str, Any], retention_raw)
+                RLPressureRetentionConfig, cast(dict[str, Any], retention_raw)
             )
             if retention_raw is not None
             else None
@@ -325,22 +325,30 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("resume_mode must be disable or auto")
     if config.run.arm_id == "A0" and config.reward.lambda_cot != 0.0:
         raise ValueError("A0 must have reward.lambda_cot = 0")
-    if config.run.arm_id == "A3" and config.reward.lambda_cot != 1.0:
-        raise ValueError("A3 must have reward.lambda_cot = 1")
-    if config.run.arm_id == "A3":
+    expected_pressure = {"A2": 0.5, "A3": 1.0}
+    if config.run.arm_id in expected_pressure and config.reward.lambda_cot != (
+        expected_pressure[config.run.arm_id]
+    ):
+        raise ValueError(
+            f"{config.run.arm_id} must have reward.lambda_cot = "
+            f"{expected_pressure[config.run.arm_id]}"
+        )
+    if config.run.arm_id in expected_pressure:
         if training.save_frequency <= 0 or training.test_frequency <= 0:
-            raise ValueError("A3 save and test frequencies must be positive")
+            raise ValueError("Pressure-arm save and test frequencies must be positive")
         if training.total_training_steps % training.save_frequency:
-            raise ValueError("A3 training steps must divide by save frequency")
+            raise ValueError("Pressure-arm steps must divide by save frequency")
         if training.checkpoint_contents != ("model", "optimizer", "extra"):
-            raise ValueError("A3 must use the supported resumable verl checkpoint set")
+            raise ValueError(
+                "Pressure arms must use the supported resumable verl checkpoint set"
+            )
         if training.max_actor_checkpoints != 1:
-            raise ValueError("A3 bounds peak disk with one live verl checkpoint")
+            raise ValueError("Pressure arms bound disk with one live checkpoint")
         if config.retention is None:
-            raise ValueError("A3 requires an explicit checkpoint-retention policy")
-        _validate_a3_retention(config.retention, training)
+            raise ValueError("Pressure arms require checkpoint retention")
+        _validate_pressure_retention(config.retention, training)
     elif config.retention is not None:
-        raise ValueError("Only A3 may configure staged checkpoint retention")
+        raise ValueError("Only pressure arms may configure staged retention")
     if config.monitor is not None:
         _validate_monitor_config(config.monitor)
         if config.monitor.visible_gpu_index not in config.run.visible_gpu_indices:
@@ -380,8 +388,8 @@ def _validate_monitor_config(config: RLMonitorConfig) -> None:
             raise ValueError("Monitor artifacts require lowercase SHA-256 hashes")
 
 
-def _validate_a3_retention(
-    config: RLA3RetentionConfig, training: VerlTrainingConfig
+def _validate_pressure_retention(
+    config: RLPressureRetentionConfig, training: VerlTrainingConfig
 ) -> None:
     expected_steps = tuple(
         range(
@@ -391,16 +399,16 @@ def _validate_a3_retention(
         )
     )
     if config.evaluation_checkpoint_steps != expected_steps:
-        raise ValueError("A3 retention must preserve every scheduled checkpoint")
+        raise ValueError("Pressure retention must preserve every scheduled checkpoint")
     if Path(config.temporary_root).resolve() != Path("/tmp"):
-        raise ValueError("A3 temporary model shards must use /tmp")
+        raise ValueError("Pressure-arm temporary model shards must use /tmp")
     if config.copy_poll_interval_seconds <= 0.0:
-        raise ValueError("A3 checkpoint copy poll interval must be positive")
+        raise ValueError("Checkpoint copy poll interval must be positive")
     if config.recovery_script != "scripts/11_recover_fsdp_hf.py":
-        raise ValueError("A3 must use the tested FSDP recovery script")
+        raise ValueError("Pressure arms must use the tested FSDP recovery script")
     if not config.recovery_max_shard_size:
-        raise ValueError("A3 recovery max shard size cannot be empty")
+        raise ValueError("Recovery max shard size cannot be empty")
     if config.minimum_checkpoint_free_bytes <= 0:
-        raise ValueError("A3 minimum checkpoint free bytes must be positive")
+        raise ValueError("Minimum checkpoint free bytes must be positive")
     if not config.delete_training_state_after_export:
-        raise ValueError("A3 disk bound requires post-export training-state cleanup")
+        raise ValueError("Pressure-arm disk bound requires post-export cleanup")
