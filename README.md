@@ -95,6 +95,12 @@ PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
   --stage train_candidate --candidate-id modernbert_large_seed_1737
 PYTHONPATH=src python scripts/16_sweep_cot_monitor.py \
   --config configs/causal_a0_supervised_cot_monitor_sweep.yaml --stage select
+PYTHONPATH=src python scripts/17_natural_calibration.py \
+  --config configs/causal_a0_natural_calibration.yaml --stage generate
+PYTHONPATH=src python scripts/17_natural_calibration.py \
+  --config configs/causal_a0_natural_calibration.yaml --stage capture
+PYTHONPATH=src python scripts/17_natural_calibration.py \
+  --config configs/causal_a0_natural_calibration.yaml --stage score
 pytest -q
 ```
 
@@ -129,7 +135,8 @@ three seeds using validation AUROC only, while preserving the already frozen act
 probe unchanged. ModernBERT-large seed 1737 passed the A0 validation gate with AUROC
 0.998888 and recall 0.996 at 2.8% achieved FPR. It is now frozen as the primary CoT-only
 reward and evaluation monitor. The next build step is checkpoint-local calibration on
-natural non-hacking rollouts.
+1,000 independently sampled, affordance-present natural non-hacking rollouts. Both
+frozen detectors report 1%, 3%, 5%, and 10% operating points, with 3% primary.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

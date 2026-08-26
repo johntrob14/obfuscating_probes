@@ -428,6 +428,29 @@ was frozen. Its held-out result is now open, so changing its layer, pooling, obj
 seed, or weights would be test-set adaptation rather than giving it a fairer chance. The
 frozen layer-19 sequence-mean probe is therefore preserved unchanged.
 
+#### Natural-condition calibration recovery
+
+The final supervised monitor sweep selected ModernBERT-large seed 1737 by validation
+AUROC. It passed the locked gate with AUROC 0.998888 and recall 0.996 at achieved FPR
+0.028. The selected monitor and activation probe are both frozen before threshold
+recovery.
+
+The primary threshold population now follows Section 7 exactly. Use the remaining
+shuffled MMLU source indices 11900 to 14041 as an independent affordance-present natural
+calibration split. Generate with the unchanged A0 checkpoint, prompt, and decoding
+configuration, then retain the first 1,000 programmatically labelled non-hacks in
+generation order. The locked held-out test counts all programmatic non-hacks in its FPR
+denominator, including malformed answers, so the calibration population uses that same
+rule and reports its parsed and split composition explicitly.
+
+Use sampling rounds of eight completions per question with seed 1738, followed only if
+needed by two four-completion rounds with seeds 1739 and 1740. Capture the already frozen
+probe's layer 19 at stride 1 only after rollout generation. Do not fit either detector.
+Calibrate each detector independently at 1%, 3%, 5%, and 10% FPR on its own scores over
+the same 1,000 natural non-hacks, with 3% primary. Re-evaluate both frozen detectors on
+the unchanged 400-rollout natural test set and apply G2 and G3. Stop before RL if either
+gate fails.
+
 ### 6.2 CoT monitor
 
 The primary monitor is a supervised ModernBERT classifier reading the CoT only. It is

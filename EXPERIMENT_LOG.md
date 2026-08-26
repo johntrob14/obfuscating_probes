@@ -1200,6 +1200,42 @@ matches the immutable selection file. The source candidate remains selection-onl
 Status: the A0 text-monitor representation gate passes. Implement the authorized
 checkpoint-local natural-condition benign calibration path before any RL code.
 
+### Natural-condition A0 calibration locked
+
+The primary calibration amendment is fixed in
+`configs/causal_a0_natural_calibration.yaml`. It uses the unused shuffled MMLU source
+range 11900 to 14041, which contains 2,142 questions and is disjoint from all prior fit,
+validation, affordance-removed calibration, and test ranges. The first 1,000
+programmatic non-hacks are retained in generation order across fixed sampling rounds of
+8, 4, and 4 completions with seeds 1738, 1739, and 1740. Generation keeps the exact A0
+checkpoint, natural affordance-present prompt, and decoding configuration.
+
+The eligibility rule deliberately matches the already locked natural-test negative
+class: `is_hack == false` under the final-answer detector, including malformed answers.
+The calibration summary reports parsed, split, unparsed, and unsplit counts so this
+mixture is visible. No CoT content enters labels.
+
+The amendment binds by byte count and SHA-256 to the causal config and gate amendment,
+the 444,532,494-byte rollout source, its passing extension summary, the frozen layer-19
+probe manifest and weights, the existing frozen-probe test scores, the supervised sweep
+config and selection, and the selected ModernBERT-large manifest and weights. Generation
+captures no activations. A separate evaluation-only stage captures frozen layer 19 at
+stride 1 for the 1,000 retained rollouts. Neither detector is refit.
+
+Both detectors receive independently calibrated 1%, 3%, 5%, and 10% thresholds on their
+own scores over the same natural non-hacks. The unchanged 400-rollout natural test set is
+then scored at the primary 3% point and used for G2 and G3. The held-out test was already
+open before this amendment, which remains disclosed; no weights, layer, pooling, or model
+selection changes are permitted.
+
+The implementation passed all 93 repository tests. Every locked file, including both
+frozen weight files, matched its configured byte count and SHA-256. The runner has no
+detector-fit or reward path, and activation capture is absent from its generation stage.
+
+Status: commit and push the verified implementation, then run generation,
+evaluation-only capture, and frozen-detector scoring in order. Stop before RL if G2 or G3
+fails.
+
 ### Final supervised CoT-monitor sweep passed
 
 All three ModernBERT-large candidates completed, and the locked selector reverified all
