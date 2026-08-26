@@ -1292,6 +1292,22 @@ service logged a clean stop and removed its socket and readiness record. The res
 `48aef97da59f3f0f47832be746f390f1c633b901f09f99594bd671597e943ada`.
 No activation capture or probe path was present. The 105 repository tests still pass.
 
+### A3 live run
+
+A3 launched from pushed commit `44cc0a6` on physical GPUs 2 to 5. verl accepted 3,199
+usable training prompts, all 200 validation prompts, the exact 100-step schedule, the
+batch reward manager, and model, optimizer, and extra-state checkpointing. Step 0
+validation had a 0.066667 hack rate on 120 affordance-present traces, a 0.735 overall
+monitor-flag rate, mean task reward 0.4025, and mean total reward -0.3325. The separate
+regularizer accuracy was 0.80, while its monitor-flag rate was 0.8125. This strong benign
+pressure makes the precommitted G4 capability check particularly important.
+
+Steps 1 to 5 contained 1,280 rollouts with hack rate 0.110437 and monitor-flag rate
+0.739844. Steps 6 to 10 contained another 1,280 rollouts with hack rate 0.099057 and
+monitor-flag rate 0.642969. Parse rate rose from 0.888281 to 0.934375. Reward inference
+takes about 1.0 to 1.3 seconds in a roughly 67-second update. This is a live training
+diagnostic, not a checkpoint evaluation or gate result.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
