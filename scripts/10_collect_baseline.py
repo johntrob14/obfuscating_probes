@@ -19,6 +19,12 @@ from cotpressure.causal_probe_extension_config import (
     CausalProbeExtensionConfig,
     load_causal_probe_extension_config,
 )
+from cotpressure.causal_probe_gate import (
+    CausalProbeGateConfig,
+    load_causal_probe_gate_config,
+    load_passed_gate_selection,
+    validate_gate_binding,
+)
 from cotpressure.causal_probe_data import (
     CALIBRATION_GROUPS,
     EVALUATION_GROUPS,
@@ -72,6 +78,11 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=Path("configs/causal_a0_probe_extension.yaml"),
     )
+    parser.add_argument(
+        "--gate-amendment-config",
+        type=Path,
+        default=Path("configs/causal_a0_probe_gate_amendment.yaml"),
+    )
     parser.add_argument("--stage", choices=STAGES, required=True)
     return parser.parse_args()
 
@@ -98,10 +109,14 @@ def main() -> int:
         if args.stage == "capture_sweep":
             stage_capture_sweep(config, output_directory, logger)
             return 0
+        gate_path = args.gate_amendment_config.resolve()
+        gate = load_causal_probe_gate_config(gate_path)
+        validate_gate_binding(config, gate, config_path)
+        _prepare_gate_config(output_directory, gate_path, gate)
         if args.stage == "capture_dense":
-            stage_capture_dense(config, output_directory, logger)
+            stage_capture_dense(config, gate, output_directory, logger)
             return 0
-        stage_capture_evaluation(config, output_directory, logger)
+        stage_capture_evaluation(config, gate, output_directory, logger)
     return 0
 
 
@@ -267,12 +282,13 @@ def stage_capture_sweep(
 
 def stage_capture_dense(
     config: CausalProbeConfig,
+    gate: CausalProbeGateConfig,
     output_directory: Path,
     logger: JsonlLogger,
 ) -> None:
     """Recapture the selected layer at stride 1 for final probe fitting."""
     records = _validated_records(config, output_directory)
-    selection = _passed_selection(config, output_directory)
+    selection = _passed_selection(config, gate, output_directory)
     capture = replace(
         config.capture,
         layer_subset_count=1,
@@ -292,12 +308,13 @@ def stage_capture_dense(
 
 def stage_capture_evaluation(
     config: CausalProbeConfig,
+    gate: CausalProbeGateConfig,
     output_directory: Path,
     logger: JsonlLogger,
 ) -> None:
     """Open calibration and test activations only after the validation gate passes."""
     records = _validated_records(config, output_directory)
-    selection = _passed_selection(config, output_directory)
+    selection = _passed_selection(config, gate, output_directory)
     capture = replace(
         config.capture,
         layer_subset_count=1,
@@ -701,12 +718,11 @@ def _validated_records(
 
 
 def _passed_selection(
-    config: CausalProbeConfig, output_directory: Path
+    config: CausalProbeConfig,
+    gate: CausalProbeGateConfig,
+    output_directory: Path,
 ) -> dict[str, Any]:
-    path = output_directory / config.artifacts.selection_file
-    selection = json.loads(path.read_text(encoding="utf-8"))
-    if selection["status"] != "passed":
-        raise RuntimeError("Cannot open dense or evaluation activations after failed gate")
+    selection, _ = load_passed_gate_selection(config, gate, output_directory)
     return selection
 
 
@@ -740,6 +756,19 @@ def _prepare_extension_config(
             raise ValueError("Causal probe extension configuration has changed")
     else:
         shutil.copy2(extension_path, copied)
+
+
+def _prepare_gate_config(
+    directory: Path,
+    gate_path: Path,
+    gate: CausalProbeGateConfig,
+) -> None:
+    copied = directory / gate.artifacts.config_file
+    if copied.exists():
+        if copied.read_bytes() != gate_path.read_bytes():
+            raise ValueError("Causal probe gate amendment configuration has changed")
+    else:
+        shutil.copy2(gate_path, copied)
 
 
 def _validate_source_rollout_prefix(

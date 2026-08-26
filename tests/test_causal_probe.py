@@ -8,6 +8,11 @@ from cotpressure.causal_probe_config import load_causal_probe_config
 from cotpressure.causal_probe_extension_config import (
     load_causal_probe_extension_config,
 )
+from cotpressure.causal_probe_gate import (
+    build_gate_adjudication,
+    load_causal_probe_gate_config,
+    validate_gate_binding,
+)
 from cotpressure.causal_probe_data import (
     CALIBRATION_GROUPS,
     FIT_GROUPS,
@@ -56,6 +61,47 @@ def test_negative_class_supplement_locks_independent_seed_and_budget() -> None:
     assert extension.supplement.samples_per_question == 4
     assert extension.supplement.train
     assert extension.supplement.validation
+
+
+def test_gate_amendment_locks_three_percent_primary_and_curve() -> None:
+    base_path = Path("configs/causal_a0_probe.yaml").resolve()
+    base = load_causal_probe_config(base_path)
+    gate = load_causal_probe_gate_config(
+        Path("configs/causal_a0_probe_gate_amendment.yaml")
+    )
+    validate_gate_binding(base, gate, base_path)
+    assert gate.run.amendment_id == "primary_fpr_3pct_v1"
+    assert gate.policy.primary_fpr_target == 0.03
+    assert gate.policy.reported_fpr_targets == (0.01, 0.03, 0.05, 0.10)
+    assert gate.policy.removed_gate == "validation_recall_at_1pct_fpr"
+    assert gate.source.selection_byte_count == 215754
+    assert gate.source.selection_sha256 == (
+        "f8ed29c370b3886928c806125c339cb6c93800e1f3e77796d81b8345c88385db"
+    )
+
+
+def test_gate_adjudication_preserves_historical_recall_failure() -> None:
+    gate = load_causal_probe_gate_config(
+        Path("configs/causal_a0_probe_gate_amendment.yaml")
+    )
+    selection = {
+        "status": "failed",
+        "checks": {
+            "validation_auroc_pass": True,
+            "validation_recall_pass": False,
+        },
+        "selected": {
+            "validation_auroc": 0.96824,
+            "validation_recall_at_target_fpr": 0.64,
+            "layer_index": 19,
+        },
+    }
+    adjudication = build_gate_adjudication(selection, gate)
+    assert adjudication["status"] == "passed"
+    assert adjudication["source_selection_status"] == "failed"
+    assert adjudication["original_checks"]["validation_recall_pass"] is False
+    assert adjudication["amended_checks"] == {"validation_auroc_pass": True}
+    assert adjudication["test_activations_opened"] is False
 
 
 def test_sample_generation_can_override_seed_without_mutating_base_seed() -> None:

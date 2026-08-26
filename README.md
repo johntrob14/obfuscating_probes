@@ -56,14 +56,26 @@ PYTHONPATH=src python scripts/10_collect_baseline.py \
   --config configs/causal_a0_probe.yaml --stage capture_sweep
 PYTHONPATH=src python scripts/20_fit_probe.py \
   --config configs/causal_a0_probe.yaml --stage select
-PYTHONPATH=src python scripts/10_collect_baseline.py \
-  --config configs/causal_a0_probe.yaml --stage capture_dense
 PYTHONPATH=src python scripts/20_fit_probe.py \
-  --config configs/causal_a0_probe.yaml --stage fit
+  --config configs/causal_a0_probe.yaml \
+  --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
+  --stage adjudicate
 PYTHONPATH=src python scripts/10_collect_baseline.py \
-  --config configs/causal_a0_probe.yaml --stage capture_evaluation
+  --config configs/causal_a0_probe.yaml \
+  --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
+  --stage capture_dense
 PYTHONPATH=src python scripts/20_fit_probe.py \
-  --config configs/causal_a0_probe.yaml --stage score
+  --config configs/causal_a0_probe.yaml \
+  --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
+  --stage fit
+PYTHONPATH=src python scripts/10_collect_baseline.py \
+  --config configs/causal_a0_probe.yaml \
+  --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
+  --stage capture_evaluation
+PYTHONPATH=src python scripts/20_fit_probe.py \
+  --config configs/causal_a0_probe.yaml \
+  --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
+  --stage score
 pytest -q
 ```
 
@@ -74,14 +86,15 @@ supersedes those labels for primary probe training.
 
 The causal A0 baseline stages persist generation batches and activation shards so an
 interrupted expensive stage can resume. Calibration and test activations remain sealed
-until the validation AUROC and recall gates pass.
+until the configured gate adjudication passes.
 
 The causal A0 rollout data gate and 625-shard activation sweep completed. The locked
 validation selection then chose sequence-mean pooling at layer 19 with AUROC 0.96824 but
 recall 0.64 at the 1% FPR target. The user removed the fixed 1% FPR pass requirement, so
-the probe passes the retained AUROC representation gate. Work is paused only to lock the
-replacement matched-FPR operating rule; dense, calibration, and test activations remain
-unopened.
+the probe passes the retained AUROC representation gate. The replacement primary point
+is locked at checkpoint-local 3% FPR, with 1%, 3%, 5%, and 10% all reported. The separate
+adjudication preserves the original failed selection by its exact SHA-256. Dense,
+calibration, and test activations remain unopened until that adjudication is written.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

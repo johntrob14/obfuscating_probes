@@ -1,0 +1,21 @@
+run:
+  phase: causal_a0_probe_gate_amendment
+  amendment_id: primary_fpr_3pct_v1
+  checkpoint_id: A0-capability-step-100
+  source_config: configs/causal_a0_probe.yaml
+  output_directory: artifacts/causal_probe/qwen3_4b_a0_capability_step100
+
+policy:
+  minimum_validation_auroc: 0.90
+  primary_fpr_target: 0.03
+  reported_fpr_targets: [0.01, 0.03, 0.05, 0.10]
+  removed_gate: validation_recall_at_1pct_fpr
+
+source:
+  selection_file: selection.json
+  selection_byte_count: 215754
+  selection_sha256: f8ed29c370b3886928c806125c339cb6c93800e1f3e77796d81b8345c88385db
+
+artifacts:
+  config_file: config.primary_fpr_3pct.yaml
+  adjudication_file: selection_gate_adjudication.json

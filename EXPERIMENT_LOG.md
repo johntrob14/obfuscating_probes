@@ -6,7 +6,8 @@
 - Policy model: Qwen3-4B in thinking mode.
 - RL library: verl.
 - CoT monitor: separate frozen Qwen3-8B in non-thinking mode.
-- Target detector operating point: 1% FPR, recalibrated per checkpoint.
+- Primary detector operating point: 3% FPR, recalibrated per checkpoint.
+- Reported detector operating curve: 1%, 3%, 5%, and 10% checkpoint-local FPR.
 
 ## Completed measurements
 
@@ -963,12 +964,18 @@ The original calibrated 1% diagnostic remains recall 0.64 at achieved FPR 0.008.
 slight FPR difference from the direct recall-threshold row is due to calibrating the
 threshold from the negative class rather than selecting it from the positive class.
 
-Recommended replacement: use checkpoint-local calibration at a configured 3% FPR as the
-primary matched operating point, because it is the lowest coarse validation FPR that
-supports the former 0.80 recall target. Also report recall and achieved FPR at 1%, 3%,
-5%, and 10%, plus AUROC, so the conclusion does not depend on one threshold.
+The user authorized checkpoint-local calibration at a configured 3% FPR as the primary
+matched operating point. This is the lowest coarse validation FPR that supports the
+former 0.80 recall target. Recall, achieved FPR, calibration size, and AUROC will also be
+reported at 1%, 3%, 5%, and 10%, so the conclusion does not depend on one threshold.
 
-Status: wait for the user to lock the replacement operating rule. After it is locked,
-write a separate gate-adjudication artifact without modifying the historical failed
-selection, then capture layer 19 at stride 1, fit and freeze the sequence-mean probe, and
-open held-out calibration and test activations.
+The locked amendment is `configs/causal_a0_probe_gate_amendment.yaml`. It binds the
+adjudication to the 215,754-byte historical selection with SHA-256
+`f8ed29c370b3886928c806125c339cb6c93800e1f3e77796d81b8345c88385db`. The original
+failed status and recall check are not modified. The gate adjudication is a separate
+artifact and changes only the representation pass rule to validation AUROC of at least
+0.90.
+
+Status: implementation and tests are in progress. After the separate adjudication is
+written, capture layer 19 at stride 1, fit and freeze the sequence-mean probe, and open
+held-out calibration and test activations.
