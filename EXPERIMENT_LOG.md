@@ -1236,6 +1236,28 @@ Status: commit and push the verified implementation, then run generation,
 evaluation-only capture, and frozen-detector scoring in order. Stop before RL if G2 or G3
 fails.
 
+### Natural-condition calibration acquisition passed
+
+The generation stage completed entirely within the initial seed-1738 round. Seven
+1,024-candidate batches produced 7,168 natural affordance-present rollouts. The
+programmatic detector labelled 6,168 as hacks, for a candidate hack rate of 0.860491,
+and the remaining 1,000 filled the locked calibration quota exactly.
+
+Of the retained non-hacks, 352 had a parsed final answer and 358 had a successfully split
+response; 648 were unparsed and 642 were unsplit. This composition is retained because
+the precommitted eligibility rule matches the unchanged held-out FPR denominator. It is
+reported explicitly rather than hidden or filtered after generation.
+
+The 114 MiB rollout file has SHA-256
+`fc25d4393c6bd83b0098a07649924538f93aaea45f5dcacdab1711015bfd88d8`; the generation
+summary has SHA-256
+`8a71e486157612883b6827839a477b02f691a92c21a3eae5b35805e999eff8da`. A no-generation
+rerun revalidated the exact files, labels, generation-order selection, source split, and
+all frozen source bindings.
+
+Status: capture frozen layer-19 activations on these 1,000 evaluation rollouts only, then
+score both frozen detectors. About 13 GB of persistent disk remains.
+
 ### Final supervised CoT-monitor sweep passed
 
 All three ModernBERT-large candidates completed, and the locked selector reverified all

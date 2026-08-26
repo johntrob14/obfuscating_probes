@@ -137,6 +137,9 @@ probe unchanged. ModernBERT-large seed 1737 passed the A0 validation gate with A
 reward and evaluation monitor. The next build step is checkpoint-local calibration on
 1,000 independently sampled, affordance-present natural non-hacking rollouts. Both
 frozen detectors report 1%, 3%, 5%, and 10% operating points, with 3% primary.
+The acquisition completed from 7,168 candidates at an 86.05% hack rate. The calibration
+set contains all 1,000 programmatic non-hacks under the precommitted rule, including 648
+unparsed outputs, and is ready for evaluation-only layer-19 capture.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
