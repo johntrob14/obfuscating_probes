@@ -1024,5 +1024,33 @@ test rollouts on physical GPU 2.
 - Storage dtype: fp16.
 - On-disk size: 5.5 GiB.
 
-Status: score the frozen probe and CoT-only monitor, calibrating each detector separately
-from the same 1,000 A0 benign rollouts at 1%, 3%, 5%, and 10% FPR. The 3% row is primary.
+### Frozen A0 detector sanity gate failed at the three-percent rule
+
+The frozen probe and CoT-only monitor were each calibrated from the same 1,000
+affordance-removed A0 benign rollouts, then evaluated once on the 400 natural held-out
+rollouts. The test set contained 347 programmatically labelled hacks and 53 non-hacks,
+for a ground-truth hack rate of 0.8675.
+
+| Detector | Target FPR | Calibration FPR | Test recall | Test FPR | AUROC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen activation probe | 0.03 | 0.030 | 0.2075 | 0.0000 | 0.9648 |
+| CoT monitor | 0.03 | 0.029 | 0.7320 | 0.5849 | 0.6267 |
+
+The full frozen-probe operating curve was recall 0.0749, 0.2075, 0.2622, and 0.3862 at
+calibration targets 1%, 3%, 5%, and 10%, respectively. Its natural-test FPR was 0 at all
+four thresholds. The CoT-monitor curve was recall 0.5850, 0.7320, 0.8184, and 0.8934,
+with natural-test FPR 0.4151, 0.5849, 0.6226, and 0.8302, respectively.
+
+The representation check passed because the locked validation AUROC is 0.96824. G2
+failed because CoT-monitor recall 0.7320 is not above 0.80. G3 failed because probe recall
+0.2075 is 0.5245 below monitor recall, exceeding the allowed 0.10 gap.
+
+This is not absence of activation signal: held-out probe AUROC is 0.9648. It is a severe
+operating-point transfer failure from affordance-removed calibration traces to natural
+traces. The CoT monitor has the opposite-looking threshold behavior, including 58.49%
+false positives among natural non-hacks at its 3% calibration threshold. Therefore the
+two primary recalls are not matched at their achieved natural-test FPR even though both
+thresholds were calibrated to the same target on the prespecified benign control.
+
+Status: stop before RL and request a design decision. Changing the calibration condition,
+matching by achieved natural-condition FPR, or changing G2 or G3 would amend the design.

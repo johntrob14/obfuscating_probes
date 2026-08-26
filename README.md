@@ -97,7 +97,10 @@ adjudication passed and preserves the original failed selection by its exact SHA
 The dense layer-19 fit capture then completed with 625 fp16 shard pairs and 2,500
 fit-plus-validation entries. The final sequence-mean layer-19 linear probe is now frozen
 from those activations. The later held-out capture completed with 1,000 checkpoint-local
-benign calibration and 400 natural test entries, all at the already frozen layer 19.
+benign calibration and 400 natural test entries, all at the already frozen layer 19. At
+the primary 3% calibration target, the probe achieved recall 0.2075 and natural-test FPR
+0.0 with AUROC 0.9648; the CoT monitor achieved recall 0.7320 and natural-test FPR 0.5849
+with AUROC 0.6267. G2 and G3 failed, so work is stopped for a design decision before RL.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
