@@ -94,7 +94,8 @@ recall 0.64 at the 1% FPR target. The user removed the fixed 1% FPR pass require
 the probe passes the retained AUROC representation gate. The replacement primary point
 is locked at checkpoint-local 3% FPR, with 1%, 3%, 5%, and 10% all reported. The separate
 adjudication passed and preserves the original failed selection by its exact SHA-256.
-Dense, calibration, and test activations remained unopened through adjudication.
+The dense layer-19 fit capture then completed with 625 fp16 shard pairs and 2,500
+fit-plus-validation entries. Calibration and test activations remain unopened.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

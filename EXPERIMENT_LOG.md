@@ -984,6 +984,17 @@ the original 1% recall check as false, and `test_activations_opened: false`. A p
 audit reconfirmed the source selection at 215,754 bytes with the locked SHA-256. The only
 activation directory was still the fit-and-validation layer sweep.
 
-Status: capture only layer 19 at stride 1 for the dense final fit. Held-out calibration
-and test activations remain sealed until that capture completes and the sequence-mean
-artifact is fitted and frozen.
+### Dense selected-layer capture complete
+
+The final-fit activation capture completed on physical GPU 2 after the amended gate
+passed. It opened only the locked 2,500 fit-plus-validation rollouts.
+
+- Shards: 625 contiguous `.npy` and `.json` pairs with four rollouts per shard.
+- Captured entries: 2,500.
+- Layer indices: exactly `[19]` in every shard.
+- Array shape: variable full-CoT token count by 1 layer by hidden size 2,560.
+- Storage dtype: fp16.
+- On-disk size: 11 GiB.
+
+Status: fit one final sequence-mean artifact on these dense activations and freeze it.
+Held-out calibration and test activations remain sealed until the frozen artifact exists.
