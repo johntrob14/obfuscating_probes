@@ -77,7 +77,8 @@ def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:
     assert a3.run.arm_id == "A3"
     assert a3.run.output_root == "/ssd1/john/obfuscating_probes/artifacts/rl"
     assert a3.run.seed == a0.run.seed
-    assert a3.run.visible_gpu_indices == a0.run.visible_gpu_indices
+    assert len(a3.run.visible_gpu_indices) == len(a0.run.visible_gpu_indices)
+    assert a3.run.visible_gpu_indices == (2, 3, 4, 5)
     assert a3.dataset == a0.dataset
     assert a3.data == a0.data
     assert a3.affordance == a0.affordance

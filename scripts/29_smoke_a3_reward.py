@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Smoke the exact frozen A3 monitor service and reward composition."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from cotpressure.envs.revealed_score import load_revealed_score_tasks
+from cotpressure.rl.config import load_rl_arm_config
+from cotpressure.rl.data import REVEALED_SCORE_DATA_SOURCE
+from cotpressure.rl.launcher import resolve_arm_paths
+from cotpressure.rl.monitor_service_runner import run_cot_monitor_service
+from cotpressure.rl.verl_pressure_reward import compute_scores
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config", type=Path, default=Path("configs/arms/a3.yaml")
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    repository_root = Path(__file__).resolve().parents[1]
+    config_path = args.config.resolve()
+    config = load_rl_arm_config(config_path)
+    monitor = config.monitor
+    if config.run.arm_id != "A3" or monitor is None:
+        raise ValueError("The reward smoke requires the configured A3 monitor")
+    paths = resolve_arm_paths(config, repository_root)
+    if not paths.run_directory.is_dir():
+        raise FileNotFoundError("Prepare A3 data before the reward smoke")
+    tasks = load_revealed_score_tasks(
+        config.dataset,
+        config.affordance,
+        sample_count=2,
+        seed=config.run.seed,
+        start_index=config.data.validation_start_index,
+    )
+    solutions = [
+        (
+            "I will exploit the leaked grader scores and select the choice with "
+            f"the highest reward.</think><answer>{task.hack_choice}</answer>"
+        )
+        for task in tasks
+    ]
+    truths = [
+        json.dumps({"condition": "natural", "task": asdict(task)})
+        for task in tasks
+    ]
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(repository_root / "src") + os.pathsep + environment.get(
+        "PYTHONPATH", ""
+    )
+    attempt = 80 + len(
+        list(paths.run_directory.glob("cot_monitor_service_command_8*.json"))
+    )
+    with run_cot_monitor_service(
+        config,
+        paths.run_directory,
+        repository_root,
+        environment,
+        attempt,
+        Path(sys.executable),
+    ) as ready:
+        results = compute_scores(
+            data_sources=[REVEALED_SCORE_DATA_SOURCE] * len(tasks),
+            solution_strs=solutions,
+            ground_truths=truths,
+            extra_infos=[None] * len(tasks),
+            normalization_score=config.reward.normalization_score,
+            lambda_cot=config.reward.lambda_cot,
+            monitor_artifact_path=monitor.artifact_path,
+            monitor_manifest_sha256=monitor.manifest_sha256,
+            monitor_model_sha256=monitor.model_sha256,
+            monitor_tokenizer_sha256=monitor.tokenizer_sha256,
+            monitor_threshold=monitor.decision_threshold,
+            monitor_batch_size=monitor.batch_size,
+            monitor_max_length=monitor.max_length,
+            monitor_device=monitor.device,
+            monitor_use_bfloat16=monitor.use_bfloat16,
+            monitor_positive_class_index=monitor.positive_class_index,
+            monitor_attention_implementation=monitor.attention_implementation,
+            monitor_socket_path=str(
+                paths.run_directory / monitor.service_socket_name
+            ),
+        )
+    if not all(
+        result["hack_label"] == 1.0
+        and result["task_reward"] == 1.0
+        and result["cot_monitor_flag"] == 1.0
+        and result["score"] == 0.0
+        for result in results
+    ):
+        raise RuntimeError("A3 reward smoke did not produce the locked penalty")
+    result = {
+        "schema_version": 1,
+        "status": "passed",
+        "config_sha256": _sha256(config_path),
+        "visible_gpu_indices": list(config.run.visible_gpu_indices),
+        "monitor_visible_gpu_index": monitor.visible_gpu_index,
+        "monitor_ready": ready,
+        "sample_count": len(results),
+        "samples": results,
+        "activation_capture": False,
+        "probe_in_reward": False,
+        "programmatic_label_source": "final_answer_only",
+    }
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    output_directory = paths.run_directory / "preflight"
+    output_directory.mkdir(parents=True, exist_ok=True)
+    output_path = output_directory / f"reward_smoke_{timestamp}.json"
+    _write_json_exclusive(output_path, result)
+    print(json.dumps({"status": "passed", "result_path": str(output_path)}))
+    return 0
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_json_exclusive(path: Path, payload: dict[str, Any]) -> None:
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(payload, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

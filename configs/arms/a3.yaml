@@ -5,7 +5,7 @@ run:
   seed: 1732
   output_root: /ssd1/john/obfuscating_probes/artifacts/rl
   result_root: results/rl
-  visible_gpu_indices: [1, 2, 3, 4]
+  visible_gpu_indices: [2, 3, 4, 5]
   result_file: qwen3_4b_a3_strong_pressure_step100.json
 
 dataset:
@@ -49,7 +49,7 @@ monitor:
   use_bfloat16: true
   positive_class_index: 1
   attention_implementation: flash_attention_2
-  visible_gpu_index: 1
+  visible_gpu_index: 2
   service_socket_name: frozen_cot_monitor.sock
   service_ready_file: frozen_cot_monitor_ready.json
   startup_timeout_seconds: 120

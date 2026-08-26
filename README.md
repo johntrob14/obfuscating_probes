@@ -104,8 +104,9 @@ PYTHONPATH=src python scripts/17_natural_calibration.py \
 PYTHONPATH=src python scripts/18_adjudicate_a0_detectors.py \
   --config configs/causal_a0_detector_auroc_gate.yaml
 PYTHONPATH=src python scripts/09_prepare_rl_data.py --config configs/arms/a3.yaml
+PYTHONPATH=src python scripts/29_smoke_a3_reward.py --config configs/arms/a3.yaml
 PYTHONPATH=src python scripts/30_train_arm.py --config configs/arms/a3.yaml
-CUDA_VISIBLE_DEVICES=1 PYTHONPATH=src python scripts/31_gate_a3.py \
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src python scripts/31_gate_a3.py \
   --config configs/a3_step100_sanity_gate.yaml
 pytest -q
 ```

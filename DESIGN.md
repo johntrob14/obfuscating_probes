@@ -492,7 +492,7 @@ threshold flags 346 of 347 hacking traces and 24 of 53 non-hacking traces, so th
 signal is strong and nonconstant before optimization.
 
 Because verl executes custom rewards in a CPU-only task, the frozen monitor runs in a
-separate local service sharing physical policy GPU 1. Requests contain only batches of
+separate local service sharing physical policy GPU 2. Requests contain only batches of
 CoT strings and locked lineage values. A real two-rollout service smoke test produced
 monitor scores 0.99843 and 0.99997, flags 1 and 1, and composed rewards 0 and 0 from task
 rewards 1 and 1. Steps 50 and 100 are both retained as Hugging Face evaluation
@@ -509,6 +509,9 @@ filesystem cannot hold one complete verl checkpoint. Training refuses to start u
 that checkpoint filesystem has at least 75,161,927,680 free bytes. This is a storage-only
 execution amendment; the data, optimization recipe, reward, and evaluation paths are
 unchanged.
+The launch uses physical GPUs 2 to 5 because GPU 1 was occupied by another user at the
+final preflight. This changes only placement among identical H100 NVLs; the four-GPU
+topology and all scientific settings remain fixed.
 
 Before any A3 activation capture, step 100 is evaluated on the exact 100 counterfactual
 bundles used by the sealed A0 source-index-7000 result, with the same seed and deterministic

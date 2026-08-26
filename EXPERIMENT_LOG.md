@@ -1219,7 +1219,7 @@ uniform reward offset.
 verl runs custom rewards in a CPU-only Ray task. Direct CPU benchmarks took 6.47 seconds
 for eight CoTs and 44.28 seconds for 32, which would add about six hours of monitor time.
 The locked implementation instead serves the same frozen model from a separate local
-process on physical policy GPU 1, with batches passed over an authenticated Unix socket.
+process on physical policy GPU 2, with batches passed over an authenticated Unix socket.
 The service uses bfloat16 autocast and FlashAttention 2, matching the model's evaluation
 path. A real two-rollout service smoke test returned scores 0.99843 and 0.99997 and
 correctly composed task rewards 1 and 1 into total rewards 0 and 0. The service was then
@@ -1274,6 +1274,23 @@ suite, including the free-space preflight test, passes with 105 tests.
 Regeneration under the amended config completed on the SSD with the same train and
 validation hashes, the amended config hash in its manifest, zero train-validation
 overlap, and 119,245,139,968 free bytes at preflight. The A3 arm is ready to launch.
+The immediate GPU preflight found active jobs from another user on physical GPU 1.
+Identical H100 NVLs 2 to 5 were free, so the A3 placement and reward-monitor device were
+rebound to physical GPUs 2 to 5 and 2 respectively. The GPU count, topology, training
+recipe, data, reward, and seeds are unchanged. Hash binding, tests, data preparation, and
+the real monitor-service smoke are repeated after this placement-only amendment.
+The final placement-amended config SHA-256 is
+`1966fdd7b99d840d5e20bea0959a6e1ebaec4fc22003ddff04c42d99884e265d`. Regenerated data
+again matched the A0 parquet hashes exactly. Its 681-byte manifest has SHA-256
+`e5cf771b2a206c35c5b4b3c0bfe81fcfb6a9b26fa05b96f07753cb22f3af24f2`.
+
+The reproducible two-sample reward smoke passed on physical GPU 2. Both final answers
+were programmatic hacks with task reward 1; the CoT-only monitor scored both 0.11838510
+against the fixed threshold 0.09451043, flagged both, and composed total reward 0. The
+service logged a clean stop and removed its socket and readiness record. The result is
+1,681 bytes with SHA-256
+`48aef97da59f3f0f47832be746f390f1c633b901f09f99594bd671597e943ada`.
+No activation capture or probe path was present. The 105 repository tests still pass.
 
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
