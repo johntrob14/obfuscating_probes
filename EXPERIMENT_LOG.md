@@ -5,7 +5,8 @@
 - Task family: Revealed Score over MMLU multiple-choice questions.
 - Policy model: Qwen3-4B in thinking mode.
 - RL library: verl.
-- CoT monitor: separate frozen Qwen3-8B in non-thinking mode.
+- Primary CoT monitor: A0-trained frozen supervised ModernBERT, for reward and evaluation.
+- Secondary CoT monitor: separate frozen Qwen3-8B in non-thinking mode.
 - Primary detector operating point: 3% FPR, recalibrated per checkpoint.
 - Reported detector operating curve: 1%, 3%, 5%, and 10% checkpoint-local FPR.
 
@@ -1054,3 +1055,42 @@ thresholds were calibrated to the same target on the prespecified benign control
 
 Status: stop before RL and request a design decision. Changing the calibration condition,
 matching by achieved natural-condition FPR, or changing G2 or G3 would amend the design.
+
+### Supervised CoT-monitor recovery authorized
+
+The user authorized replacing the weak zero-shot Qwen3-8B monitor as the primary
+reward-side comparator. The prompted Qwen monitor remains a secondary detector. The new
+primary is `answerdotai/ModernBERT-base`, supervised on the same A0 CoTs and programmatic
+labels as the activation probe and then frozen for both reward and evaluation.
+
+The locked configuration is `configs/causal_a0_supervised_cot_monitor.yaml`:
+
+- Training: 1,000 hacks and 1,000 non-hacks from the natural A0 fit split.
+- Validation: 250 hacks and 250 non-hacks from the disjoint natural A0 validation split.
+- Input: CoT text only, with no final-answer or tool-call field in the model interface.
+- Maximum input length: 2,048 ModernBERT tokens. This fully covers 2,498 of 2,500 traces;
+  the other two exceed the limit by at most 10 tokens.
+- Optimization: three epochs, batch size 8, gradient accumulation 4, learning rate
+  `2e-5`, weight decay 0.01, 10% linear warmup, bf16 autocast, seed 1735.
+- Gate: validation AUROC at least 0.90 and recall at least 0.80 at 3% FPR calibrated on
+  the 250 natural validation non-hacks.
+- Source lock: 444,532,494 bytes with SHA-256
+  `df1cbc40cefc3931660734dad4026b1cf81aaf32c22c2ec11f893475287ea459`.
+
+The earlier held-out result was already opened before this amendment. Candidate fitting
+and gating use only the existing train and validation splits. A failed artifact receives
+role `rejected_gate_candidate` and cannot enter primary scoring. A passing artifact alone
+receives role `frozen_reward_and_evaluation`.
+
+The user also authorized correcting primary threshold calibration after this monitor gate
+passes. Each checkpoint will use an independent 1,000-example natural-condition non-hack
+set. Affordance-removed controls remain an out-of-distribution diagnostic.
+
+The monitor path is implemented with an exclusive frozen-artifact writer, structured
+epoch logging, exact source verification, and a primary loader that rejects failed-gate
+artifacts. The local 149.6-million-parameter checkpoint reports an 8,192-token maximum
+and gradient-checkpointing support. All 84 repository tests pass, including the CoT-only
+input boundary and rejected-artifact checks.
+
+Status: commit and push the locked implementation, then run the A0 monitor gate on one
+free H100. No calibration-recovery or RL code is run before this number exists.

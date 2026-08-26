@@ -76,6 +76,8 @@ PYTHONPATH=src python scripts/20_fit_probe.py \
   --config configs/causal_a0_probe.yaml \
   --gate-amendment-config configs/causal_a0_probe_gate_amendment.yaml \
   --stage score
+PYTHONPATH=src python scripts/15_fit_cot_monitor.py \
+  --config configs/causal_a0_supervised_cot_monitor.yaml
 pytest -q
 ```
 
@@ -101,6 +103,9 @@ benign calibration and 400 natural test entries, all at the already frozen layer
 the primary 3% calibration target, the probe achieved recall 0.2075 and natural-test FPR
 0.0 with AUROC 0.9648; the CoT monitor achieved recall 0.7320 and natural-test FPR 0.5849
 with AUROC 0.6267. G2 and G3 failed, so work is stopped for a design decision before RL.
+The authorized recovery promotes a supervised CoT-only ModernBERT classifier to the
+primary reward and evaluation monitor, while retaining prompted Qwen3-8B as a secondary
+detector. Its A0 validation gate must pass before calibration recovery or RL.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
