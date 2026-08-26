@@ -68,6 +68,7 @@ class RLA3RetentionConfig:
     copy_poll_interval_seconds: float
     recovery_script: str
     recovery_max_shard_size: str
+    minimum_checkpoint_free_bytes: int
     delete_training_state_after_export: bool
 
 
@@ -399,5 +400,7 @@ def _validate_a3_retention(
         raise ValueError("A3 must use the tested FSDP recovery script")
     if not config.recovery_max_shard_size:
         raise ValueError("A3 recovery max shard size cannot be empty")
+    if config.minimum_checkpoint_free_bytes <= 0:
+        raise ValueError("A3 minimum checkpoint free bytes must be positive")
     if not config.delete_training_state_after_export:
         raise ValueError("A3 disk bound requires post-export training-state cleanup")

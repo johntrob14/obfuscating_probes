@@ -1245,6 +1245,33 @@ checkpoint retention in separate typed modules without changing run behavior.
 The full repository suite passes with 104 tests before any A3 data preparation or
 training mutation.
 
+### A3 data identity and storage preflight
+
+The first A3 data preparation produced 3,200 training rows and 200 validation rows with
+no overlap. Its train and validation SHA-256 values are
+`2b6a143cc3b136944efbf779c231fe60d28a275f80c43face97a625e44fd49b5` and
+`5d5f8eba8c44d78086001db12d164a2ab6f13709da0bce0aed2d3a446a0a0006`, exactly matching
+the selected A0 files. The initial A3 config SHA-256 was
+`6656b167f22ae46c08a8a4d062622f5e16a1125351f807de2d59351d8bff6908`.
+
+The home filesystem then had only 395 MiB free. Clearing the recoverable uv cache and
+five recoverable Hugging Face caches for Gemma, Qwen3-8B, and ModernBERT raised this to
+38 GiB without touching experiment artifacts, the Qwen3-4B cache, or the local frozen
+ModernBERT artifact. The prior A0 checkpoint shows 17 GiB of model shards and failed
+while writing optimizer state, so 38 GiB is still below the safe peak for one supported
+verl checkpoint.
+
+The user-owned `/ssd1/john` filesystem has 113 GiB free. The A3 output root and paired
+sanity-checkpoint path are therefore rebound to the scoped
+`/ssd1/john/obfuscating_probes/artifacts/rl` directory. A config-driven preflight now
+requires at least 75,161,927,680 free bytes on that filesystem before the monitor or
+training process starts. This changes only artifact placement. The already prepared
+home-directory copy is superseded; data will be regenerated from the amended config and
+must retain the same parquet hashes before launch.
+The amended A3 config SHA-256 is
+`2423af9c3173b181a31d4312598e9b97fbcb0b8756606654da187cf7a951264d`. The full repository
+suite, including the free-space preflight test, passes with 105 tests.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with

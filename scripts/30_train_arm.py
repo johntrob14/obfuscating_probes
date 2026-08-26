@@ -15,6 +15,7 @@ from typing import Any
 from cotpressure.rl.checkpoint_retention import (
     IntermediateCheckpointPreserver,
     compact_a3_checkpoints,
+    verify_checkpoint_capacity,
 )
 from cotpressure.rl.config import load_rl_arm_config
 from cotpressure.rl.launcher import (
@@ -43,6 +44,12 @@ def main() -> int:
         raise ValueError("scripts/30_train_arm.py currently supports only A3")
     paths = resolve_arm_paths(config, repository_root)
     _verify_prepared_data(config_path, paths.manifest_file, paths.run_directory)
+    if config.retention is None:
+        raise ValueError("A3 checkpoint retention configuration is missing")
+    available_checkpoint_bytes = verify_checkpoint_capacity(
+        paths.run_directory,
+        config.retention.minimum_checkpoint_free_bytes,
+    )
 
     attempt = _next_attempt(paths.run_directory)
     console_log = paths.run_directory / f"verl_console_attempt_{attempt:02d}.log"
@@ -85,6 +92,10 @@ def main() -> int:
             activation_capture_during_training=False,
             probe_in_reward=False,
             monitor_service=monitor_ready,
+            checkpoint_filesystem_free_bytes=available_checkpoint_bytes,
+            checkpoint_filesystem_required_free_bytes=(
+                config.retention.minimum_checkpoint_free_bytes
+            ),
         )
         preserver = IntermediateCheckpointPreserver(
             config,

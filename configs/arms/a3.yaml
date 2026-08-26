@@ -3,7 +3,7 @@ run:
   arm_id: A3
   run_name: qwen3_4b_a3_strong_pressure
   seed: 1732
-  output_root: artifacts/rl
+  output_root: /ssd1/john/obfuscating_probes/artifacts/rl
   result_root: results/rl
   visible_gpu_indices: [1, 2, 3, 4]
   result_file: qwen3_4b_a3_strong_pressure_step100.json
@@ -61,6 +61,7 @@ retention:
   copy_poll_interval_seconds: 1.0
   recovery_script: scripts/11_recover_fsdp_hf.py
   recovery_max_shard_size: 5GB
+  minimum_checkpoint_free_bytes: 75161927680
   delete_training_state_after_export: true
 
 training:

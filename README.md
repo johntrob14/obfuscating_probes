@@ -152,6 +152,9 @@ strong 0.9760 and the probe AUROC is 0.9648. The original 3% recall-gate failure
 retained, while the explicit AUROC-only amendment treats all calibrated recall/FPR points
 as required diagnostics rather than go/no-go gates. The separate adjudication passes G2
 and G3, so the next build step is the A3 strong-pressure arm.
+The A3 config writes its large run and checkpoint artifacts under the user-owned
+`/ssd1/john/obfuscating_probes` workspace and requires 70 GiB free there before launch;
+small published JSON results remain under the repository result root.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

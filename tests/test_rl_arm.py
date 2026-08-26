@@ -75,6 +75,7 @@ def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:
     )
     a3 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a3.yaml")
     assert a3.run.arm_id == "A3"
+    assert a3.run.output_root == "/ssd1/john/obfuscating_probes/artifacts/rl"
     assert a3.run.seed == a0.run.seed
     assert a3.run.visible_gpu_indices == a0.run.visible_gpu_indices
     assert a3.dataset == a0.dataset
@@ -94,6 +95,7 @@ def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:
     assert a3.training.resume_mode == "disable"
     assert a3.retention is not None
     assert a3.retention.evaluation_checkpoint_steps == (50, 100)
+    assert a3.retention.minimum_checkpoint_free_bytes == 75161927680
     assert a3.retention.delete_training_state_after_export is True
     a0_training = asdict(a0.training)
     a3_training = asdict(a3.training)
@@ -373,6 +375,16 @@ def test_a3_checkpoint_compaction_keeps_both_exports(
     assert not list(terminal_actor.glob("*_world_size_*_rank_*.pt"))
     assert not preserved.exists()
     assert cleanup["training_state_removed_after_verified_export"] is True
+
+
+def test_a3_checkpoint_capacity_preflight(tmp_path: Path) -> None:
+    available = checkpoint_retention.verify_checkpoint_capacity(tmp_path, 1)
+    assert available > 1
+    with pytest.raises(RuntimeError, match="checkpoint filesystem"):
+        checkpoint_retention.verify_checkpoint_capacity(
+            tmp_path,
+            available + 1,
+        )
 
 
 def test_rl_package_imports_neither_probes_nor_activation_capture() -> None:

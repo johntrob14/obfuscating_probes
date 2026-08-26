@@ -13,6 +13,17 @@ from typing import Any
 from cotpressure.rl.config import RLArmConfig
 
 
+def verify_checkpoint_capacity(path: Path, required_free_bytes: int) -> int:
+    """Require configured free space on the checkpoint filesystem."""
+    available_bytes = shutil.disk_usage(path).free
+    if available_bytes < required_free_bytes:
+        raise RuntimeError(
+            "A3 checkpoint filesystem has "
+            f"{available_bytes} free bytes, requires {required_free_bytes}"
+        )
+    return available_bytes
+
+
 class IntermediateCheckpointPreserver:
     """Copy the first A3 evaluation checkpoint before verl rotates it."""
 

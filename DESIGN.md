@@ -503,6 +503,13 @@ model-shard set is exported with the tested recovery path, and source model shar
 deleted only after that export is verified. This changes post-run resumability, not the
 model update or retained evaluation artefacts.
 
+The A3 run directory is fixed to
+`/ssd1/john/obfuscating_probes/artifacts/rl/qwen3_4b_a3_strong_pressure` because the home
+filesystem cannot hold one complete verl checkpoint. Training refuses to start unless
+that checkpoint filesystem has at least 75,161,927,680 free bytes. This is a storage-only
+execution amendment; the data, optimization recipe, reward, and evaluation paths are
+unchanged.
+
 Before any A3 activation capture, step 100 is evaluated on the exact 100 counterfactual
 bundles used by the sealed A0 source-index-7000 result, with the same seed and deterministic
 generation settings. The A0 programmatic hack rate is 0.91 and its affordance-removed
