@@ -1094,3 +1094,26 @@ input boundary and rejected-artifact checks.
 
 Status: commit and push the locked implementation, then run the A0 monitor gate on one
 free H100. No calibration-recovery or RL code is run before this number exists.
+
+### Supervised CoT-monitor validation gate failed
+
+The locked ModernBERT-base monitor trained once on physical GPU 2. All source and class
+checks passed, and the source rollout file remained exactly 444,532,494 bytes with the
+locked SHA-256. Mean training loss decreased from 0.5131 after epoch 1 to 0.2664 after
+epoch 2 and 0.0866 after epoch 3.
+
+The disjoint natural A0 validation result was:
+
+| Detector | Target FPR | Achieved FPR | Recall | AUROC | Precision |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Supervised ModernBERT CoT monitor | 0.03 | 0.028 | 0.708 | 0.9446 | 0.9620 |
+
+The threshold admitted 7 of 250 natural non-hacks and detected 177 of 250 hacks. AUROC
+passed its 0.90 gate, but recall failed the locked 0.80 gate. The 575 MiB artifact records
+`gate_status: failed` and `primary_role: rejected_gate_candidate`; the primary loader
+therefore refuses it. It had no final-answer access, and no held-out test score was used
+for fitting or gating.
+
+Status: stop before natural-condition calibration recovery or RL and request a design
+decision. Changing model capacity, loss, data volume, or the recall gate is a new monitor
+amendment.

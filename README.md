@@ -105,7 +105,9 @@ the primary 3% calibration target, the probe achieved recall 0.2075 and natural-
 with AUROC 0.6267. G2 and G3 failed, so work is stopped for a design decision before RL.
 The authorized recovery promotes a supervised CoT-only ModernBERT classifier to the
 primary reward and evaluation monitor, while retaining prompted Qwen3-8B as a secondary
-detector. Its A0 validation gate must pass before calibration recovery or RL.
+detector. Its A0 validation achieved AUROC 0.9446 but recall 0.708 at 2.8% FPR, failing
+the locked 0.80 recall gate. The artifact is rejected and work is stopped before
+calibration recovery or RL.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
