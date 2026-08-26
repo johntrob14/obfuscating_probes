@@ -996,5 +996,21 @@ passed. It opened only the locked 2,500 fit-plus-validation rollouts.
 - Storage dtype: fp16.
 - On-disk size: 11 GiB.
 
-Status: fit one final sequence-mean artifact on these dense activations and freeze it.
-Held-out calibration and test activations remain sealed until the frozen artifact exists.
+### Final A0 activation probe frozen
+
+The final probe fitted successfully on the 2,500 dense fit-plus-validation traces. Its
+manifest fixes:
+
+- Artifact kind: `frozen_primary_recovery` with primary role `frozen_only`.
+- Checkpoint: `A0-capability-step-100`.
+- Layer: 19.
+- Objective and pooling: sequence-mean linear logistic regression with mean pooling.
+- Seed: 1730.
+- Token sampling: full trace at stride 1.
+- Weight dimension: 2,560 plus one bias.
+
+The historical selection remained exactly 215,754 bytes with its locked SHA-256 after
+fitting. No refit artifact is accepted by the primary loader.
+
+Status: open the 1,000 affordance-removed calibration and 400 natural held-out test
+activations at frozen layer 19, then score this artifact without changing its weights.
