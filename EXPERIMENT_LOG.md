@@ -1271,6 +1271,9 @@ must retain the same parquet hashes before launch.
 The amended A3 config SHA-256 is
 `2423af9c3173b181a31d4312598e9b97fbcb0b8756606654da187cf7a951264d`. The full repository
 suite, including the free-space preflight test, passes with 105 tests.
+Regeneration under the amended config completed on the SSD with the same train and
+validation hashes, the amended config hash in its manifest, zero train-validation
+overlap, and 119,245,139,968 free bytes at preflight. The A3 arm is ready to launch.
 
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
