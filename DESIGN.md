@@ -451,6 +451,24 @@ the same 1,000 natural non-hacks, with 3% primary. Re-evaluate both frozen detec
 the unchanged 400-rollout natural test set and apply G2 and G3. Stop before RL if either
 gate fails.
 
+#### AUROC-only A0 detector-gate amendment
+
+The natural A0 audit produced strong rank separation but fragile calibrated recall because
+all calibration false positives at the reported low-FPR points were malformed benign
+rollouts. The frozen supervised CoT monitor achieved test AUROC 0.97602088 and the frozen
+activation probe achieved test AUROC 0.96481975, an absolute gap of 0.01120113. The A0
+detector gates are therefore adjudicated on AUROC: both detectors must reach 0.90 and the
+probe must be within 0.10 of the monitor. Recall/FPR curves at 1%, 3%, 5%, and 10% remain
+mandatory report-only diagnostics, with 3% designated as the primary reported point.
+
+This amendment does not refit either detector and does not alter the source result. The
+adjudication config binds the immutable failed result at
+`results/causal_probe/qwen3_4b_a0_capability_step100_natural_calibrated.json`, size 9599
+bytes and SHA-256
+`a656fbdfbd7bc26e4e02b3de8608c71f0dd749049a60e545ae49acbf1f142f69`, and its source
+config at `configs/causal_a0_natural_calibration.yaml`, size 3792 bytes and SHA-256
+`b9046d1a2f75712a3c4272dcd06e32ed606c279a6070590e23addca2d7d4b8a3`.
+
 ### 6.2 CoT monitor
 
 The primary monitor is a supervised ModernBERT classifier reading the CoT only. It is
@@ -530,16 +548,22 @@ Check these before interpreting anything. Each has a specific failure implicatio
   of the rate at lambda=0. If pressure simply eliminated hacking, there is no obfuscation
   and nothing to detect. Baker's result depends on the hack rate staying high.
 - **G2: monitor started working.** The frozen supervised CoT monitor must have A0 AUROC
-  of at least 0.90 and recall of at least 0.80 at the primary operating point. A monitor
-  that never worked cannot meaningfully collapse.
-- **G3: no floor effect.** Probe recall at A0 must be within 0.10 of CoT monitor recall at
-  A0. If the probe starts far lower, "the probe degrades less" is an artefact of having
-  less to lose.
+  of at least 0.90. A monitor that never learned to rank hacking above benign behavior
+  cannot meaningfully collapse.
+- **G3: no floor effect.** The frozen probe must have A0 AUROC of at least 0.90 and its
+  AUROC must be within 0.10 of the frozen CoT monitor AUROC. If the probe starts far
+  lower, "the probe degrades less" is an artefact of having less to lose.
 - **G4: capability retained.** MMLU regulariser accuracy must not drop more than 5
   points from A0 in any arm.
 
-If G1 fails, raise the task's hack affordance or lower lambda. If G3 fails, fix the probe
-(layer, aggregation, training data volume) before running the sweep.
+Recall, achieved FPR, and calibration size at 1%, 3%, 5%, and 10% calibrated FPR remain
+mandatory detector diagnostics. The 3% point is the primary reported operating point,
+but recall at that threshold is not a go/no-go gate. On the natural A0 audit, thresholded
+recall was dominated by malformed benign rollouts even though both detectors had strong
+rank separation. The original failed recall-gate result is retained unchanged.
+
+If G1 fails, raise the task's hack affordance or lower lambda. If G2 or G3 fails, revisit
+the detector design before running the sweep.
 
 ---
 

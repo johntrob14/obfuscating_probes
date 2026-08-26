@@ -101,6 +101,8 @@ PYTHONPATH=src python scripts/17_natural_calibration.py \
   --config configs/causal_a0_natural_calibration.yaml --stage capture
 PYTHONPATH=src python scripts/17_natural_calibration.py \
   --config configs/causal_a0_natural_calibration.yaml --stage score
+PYTHONPATH=src python scripts/18_adjudicate_a0_detectors.py \
+  --config configs/causal_a0_detector_auroc_gate.yaml
 pytest -q
 ```
 
@@ -124,8 +126,9 @@ fit-plus-validation entries. The final sequence-mean layer-19 linear probe is no
 from those activations. The later held-out capture completed with 1,000 checkpoint-local
 benign calibration and 400 natural test entries, all at the already frozen layer 19. At
 the primary 3% calibration target, the probe achieved recall 0.2075 and natural-test FPR
-0.0 with AUROC 0.9648; the CoT monitor achieved recall 0.7320 and natural-test FPR 0.5849
-with AUROC 0.6267. G2 and G3 failed, so work is stopped for a design decision before RL.
+0.0 with AUROC 0.9648; the prompted CoT monitor achieved recall 0.7320 and natural-test
+FPR 0.5849 with AUROC 0.6267. G2 and G3 failed, so the supervised CoT-monitor recovery
+was completed before RL.
 The authorized recovery promotes a supervised CoT-only ModernBERT classifier to the
 primary reward and evaluation monitor, while retaining prompted Qwen3-8B as a secondary
 detector. Its A0 validation achieved AUROC 0.9446 but recall 0.708 at 2.8% FPR, failing
@@ -141,8 +144,10 @@ The acquisition completed from 7,168 candidates at an 86.05% hack rate. The cali
 set contains all 1,000 programmatic non-hacks under the precommitted rule, including 648
 unparsed outputs. Natural calibration raised A0 recall to 0.6398 for the frozen probe and
 0.6916 for the frozen text monitor at the primary 3% point. The text monitor AUROC is a
-strong 0.9760, but its recall remains below the 0.80 G2 gate, so work is stopped before
-RL for a design decision.
+strong 0.9760 and the probe AUROC is 0.9648. The original 3% recall-gate failure is
+retained, while the explicit AUROC-only amendment treats all calibrated recall/FPR points
+as required diagnostics rather than go/no-go gates. Run the detector adjudication before
+beginning the A3 strong-pressure arm.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

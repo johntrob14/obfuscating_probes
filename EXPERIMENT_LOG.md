@@ -1200,6 +1200,30 @@ matches the immutable selection file. The source candidate remains selection-onl
 Status: the A0 text-monitor representation gate passes. Implement the authorized
 checkpoint-local natural-condition benign calibration path before any RL code.
 
+## 2026-08-26: AUROC-only A0 detector-gate amendment
+
+The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
+AUROC gates. The natural A0 audit already shows that both frozen classifiers rank well:
+the supervised CoT monitor has AUROC 0.97602088, the activation probe has AUROC
+0.96481975, and the absolute gap is 0.01120113. Their weights, selected layer, evaluation
+set, and scores remain unchanged.
+
+The amended gates are:
+
+- G2 passes when the frozen supervised CoT monitor A0 AUROC is at least 0.90.
+- G3 passes when the frozen activation probe A0 AUROC is at least 0.90 and is within 0.10
+  of the monitor AUROC.
+- Recall, achieved FPR, calibration size, and hack rate at 1%, 3%, 5%, and 10% calibrated
+  FPR remain mandatory report-only outputs. The 3% point remains the primary reported
+  threshold.
+
+`configs/causal_a0_detector_auroc_gate.yaml` binds the immutable failed source result by
+path, size, and SHA-256. `scripts/18_adjudicate_a0_detectors.py` verifies those bindings,
+preserves the original failed checks and all operating curves, and writes a separate
+adjudication result. Focused configuration, adjudication, calibration, and import-boundary
+tests pass (12 tests). The full repository suite passes with 96 tests. A pre-run commit is
+required before executing the adjudication.
+
 ### Natural-condition A0 calibration locked
 
 The primary calibration amendment is fixed in
