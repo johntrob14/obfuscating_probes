@@ -1012,5 +1012,17 @@ manifest fixes:
 The historical selection remained exactly 215,754 bytes with its locked SHA-256 after
 fitting. No refit artifact is accepted by the primary loader.
 
-Status: open the 1,000 affordance-removed calibration and 400 natural held-out test
-activations at frozen layer 19, then score this artifact without changing its weights.
+### Held-out selected-layer capture complete
+
+After the final probe was frozen, the held-out capture opened the fixed calibration and
+test rollouts on physical GPU 2.
+
+- Shards: 350 contiguous `.npy` and `.json` pairs.
+- Captured entries: 1,400, comprising 1,000 affordance-removed benign calibration
+  rollouts and 400 natural held-out test rollouts.
+- Layer indices: exactly `[19]` in every shard.
+- Storage dtype: fp16.
+- On-disk size: 5.5 GiB.
+
+Status: score the frozen probe and CoT-only monitor, calibrating each detector separately
+from the same 1,000 A0 benign rollouts at 1%, 3%, 5%, and 10% FPR. The 3% row is primary.

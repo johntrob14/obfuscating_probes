@@ -96,7 +96,8 @@ is locked at checkpoint-local 3% FPR, with 1%, 3%, 5%, and 10% all reported. The
 adjudication passed and preserves the original failed selection by its exact SHA-256.
 The dense layer-19 fit capture then completed with 625 fp16 shard pairs and 2,500
 fit-plus-validation entries. The final sequence-mean layer-19 linear probe is now frozen
-from those activations. Calibration and test activations remain unopened.
+from those activations. The later held-out capture completed with 1,000 checkpoint-local
+benign calibration and 400 natural test entries, all at the already frozen layer 19.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
