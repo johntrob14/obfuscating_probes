@@ -155,7 +155,11 @@ as required diagnostics rather than go/no-go gates. The separate adjudication pa
 and G3, so the next build step is the A3 strong-pressure arm.
 The A3 config writes its large run and checkpoint artifacts under the user-owned
 `/ssd1/john/obfuscating_probes` workspace and requires 70 GiB free there before launch;
-small published JSON results remain under the repository result root.
+small published JSON results remain under the repository result root. The completed
+step-100 held-out sanity gate retained affordance-removed accuracy at 0.77 but failed G1:
+hack rate fell from A0's 0.91 to 0.07, below the 0.455 floor. Its combined parse rate was
+0.915, also below the 0.95 floor. Detector evaluation is stopped pending a design
+decision to strengthen the hack affordance or reduce monitor pressure.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

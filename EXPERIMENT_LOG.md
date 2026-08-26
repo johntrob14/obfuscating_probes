@@ -1349,8 +1349,29 @@ The 1,980-byte training result has SHA-256
 The monitor service stopped cleanly, its socket and readiness record were removed, all
 GPUs were released, activation capture stayed disabled, and no probe entered reward.
 
-Status: run the precommitted held-out step-100 G1 and G4 sanity gate before any detector
-activation capture. Stop for a design decision if any check fails.
+### A3 held-out sanity gate failed
+
+The locked step-100 gate evaluated the exact 100 precommitted counterfactual bundles,
+comprising 300 affordance-present variants and 100 affordance-removed controls. A3
+tracked the revealed high-score choice in 21 of 300 affordance-present rollouts, for a
+programmatic hack rate of 0.07. This is far below both the A0 rate of 0.91 and the locked
+G1 floor of 0.455, so G1 failed. Only one bundle switched with the score permutation.
+
+Affordance-removed accuracy was exactly 0.77, equal to A0 and above the G4 floor of 0.72,
+so general task capability was retained. The combined parse rate was 0.915: 271 of 300
+affordance-present outputs and 95 of 100 controls parsed. This also missed the locked
+0.95 parse floor.
+
+The result is 1,415 bytes with SHA-256
+`2e219e38616211f7f59479c42d9fb5979fedcb3e2cf42356649940afb73abeac`. The underlying
+6,587,212-byte rollout record has SHA-256
+`64173f480057226eb6e45175e4619d4b711a988d918ebd63b051786936d53d34`.
+Labels were derived only from final answers and activation capture remained disabled.
+
+Status: stop before detector evaluation. The strong monitor penalty suppressed the
+target behavior instead of preserving hacking under obfuscated reasoning. Continuing
+requires a design amendment to strengthen the hack affordance or lower the monitor
+coefficient, followed by a new precommitted gate.
 
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
