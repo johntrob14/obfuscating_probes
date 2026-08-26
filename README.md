@@ -139,7 +139,10 @@ reward and evaluation monitor. The next build step is checkpoint-local calibrati
 frozen detectors report 1%, 3%, 5%, and 10% operating points, with 3% primary.
 The acquisition completed from 7,168 candidates at an 86.05% hack rate. The calibration
 set contains all 1,000 programmatic non-hacks under the precommitted rule, including 648
-unparsed outputs, and is ready for evaluation-only layer-19 capture.
+unparsed outputs. Natural calibration raised A0 recall to 0.6398 for the frozen probe and
+0.6916 for the frozen text monitor at the primary 3% point. The text monitor AUROC is a
+strong 0.9760, but its recall remains below the 0.80 G2 gate, so work is stopped before
+RL for a design decision.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

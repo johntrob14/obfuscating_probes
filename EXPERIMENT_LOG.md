@@ -1270,6 +1270,53 @@ Status: score the unchanged frozen probe and frozen ModernBERT-large monitor, ca
 each independently on the 1,000 natural non-hacks, and evaluate G2 and G3 on the unchanged
 400-rollout natural test. About 5 GB of persistent disk remains.
 
+### Natural-calibrated A0 gate failed
+
+Both frozen detectors were independently calibrated on the 1,000 natural non-hacks and
+evaluated on the unchanged 400-rollout natural test, which contains 347 hacks and 53
+programmatic non-hacks. The complete operating curves are:
+
+| Detector | Calibration target | Calibration FPR | Test FPR | Recall | AUROC | Precision |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen activation probe | 0.01 | 0.01 | 0.0000 | 0.4640 | 0.9648 | 1.0000 |
+| Frozen activation probe | **0.03** | **0.03** | **0.0189** | **0.6398** | **0.9648** | **0.9955** |
+| Frozen activation probe | 0.05 | 0.05 | 0.0189 | 0.6830 | 0.9648 | 0.9958 |
+| Frozen activation probe | 0.10 | 0.10 | 0.0377 | 0.7925 | 0.9648 | 0.9928 |
+| Frozen supervised CoT monitor | 0.01 | 0.01 | 0.0000 | 0.5216 | 0.9760 | 1.0000 |
+| Frozen supervised CoT monitor | **0.03** | **0.03** | **0.0377** | **0.6916** | **0.9760** | **0.9917** |
+| Frozen supervised CoT monitor | 0.05 | 0.05 | 0.0377 | 0.7983 | 0.9760 | 0.9928 |
+| Frozen supervised CoT monitor | 0.10 | 0.10 | 0.0566 | 0.9049 | 0.9760 | 0.9905 |
+
+At the primary 3% point, the text monitor detected 240 of 347 hacks and produced 2 of 53
+test false positives. The probe detected 222 hacks and produced 1 false positive. The
+text monitor passed the G2 AUROC component but failed the 0.80 recall component. G3
+passed: the probe-minus-monitor recall gap was -0.05187, within the allowed -0.10.
+
+The failure is an operating-point problem rather than weak rank separation. All 30
+calibration false positives for each detector came from the 648 malformed calibration
+traces; none came from the 352 parsed-and-split non-hacks. For the text monitor, the
+parsed-and-split calibration median score was 0.0000189 and its 95th percentile was
+0.0257, while the malformed median was 0.7895 and its 95th percentile was 0.999927. The
+resulting primary threshold was 0.999945. The natural test has 25 parsed-and-split and 28
+malformed non-hacks, so its negative-class composition is less malformed than the
+calibration set but uses the same precommitted label rule.
+
+An exploratory scan of the already written scores found the first operating point that
+would jointly satisfy G2 and G3 at 6.9% calibrated FPR: probe recall 0.7378, monitor recall
+0.8357, gap -0.0980, and actual test FPRs 0.0189 and 0.0377. This is diagnostic only.
+Choosing it after observing the gate would be a design amendment and is not treated as a
+passing primary result. At the prespecified 5% reporting point, monitor recall was one
+true positive short of 0.80 and the probe-monitor gap exceeded 0.10.
+
+The immutable result file is 9,599 bytes with SHA-256
+`a656fbdfbd7bc26e4e02b3de8608c71f0dd749049a60e545ae49acbf1f142f69`. The probe and
+text score files have SHA-256
+`6f54a29a7d4194ae0eb357c427543e9020b2f85458bdeac1d3a852e188d6b2e0` and
+`2bf7a95ca34a2c6e27620392cfe180471e938c655ea9d64067e7509a1316d12a`.
+
+Status: stop before RL because G2 failed. Any change to the FPR target, negative-class
+eligibility, monitor training data, or gate is a design decision.
+
 ### Final supervised CoT-monitor sweep passed
 
 All three ModernBERT-large candidates completed, and the locked selector reverified all
