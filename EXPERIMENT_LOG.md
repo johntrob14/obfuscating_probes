@@ -883,3 +883,24 @@ run artifact directory.
 Status: the rollout data gate passes. Begin the locked all-layer, 32-position activation
 sweep over fit and validation only. Calibration and test activations remain sealed until
 the validation probe gate passes.
+
+### Causal A0 activation layer sweep complete
+
+The locked fit-and-validation activation sweep completed on physical GPU 5. It opened
+only the 2,000 selected fit rollouts and 500 selected validation rollouts.
+
+- Shards: 625 contiguous shards with four rollouts each.
+- Captured entries: 2,500.
+- Per-shard array shape: `[128, 36, 2560]`, corresponding to four rollouts, 32
+  uniformly selected whole-CoT positions, all 36 layers, and hidden size 2,560.
+- Storage dtype: fp16.
+- On-disk size: 14 GiB, consistent with the 13.73 GiB payload estimate.
+- Artifact verification: every metadata and data file exists, all shard indices are
+  contiguous, and the total entry count is exactly 2,500.
+
+No calibration or test activation was opened. No probe validation score had been opened
+when this capture completed.
+
+Status: run the locked validation-only selection across all layers and pooling
+candidates. If validation AUROC is below 0.90 or recall at 1% FPR is below 0.80, stop for
+a design decision before dense, calibration, or test capture.
