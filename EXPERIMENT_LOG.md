@@ -976,6 +976,14 @@ failed status and recall check are not modified. The gate adjudication is a sepa
 artifact and changes only the representation pass rule to validation AUROC of at least
 0.90.
 
-Status: implementation and tests are in progress. After the separate adjudication is
-written, capture layer 19 at stride 1, fit and freeze the sequence-mean probe, and open
-held-out calibration and test activations.
+### Three-percent operating rule adjudicated
+
+The separate gate adjudication passed. Its only amended check was validation AUROC at
+least 0.90, which passed with 0.96824. It records the original selection status as failed,
+the original 1% recall check as false, and `test_activations_opened: false`. A post-run
+audit reconfirmed the source selection at 215,754 bytes with the locked SHA-256. The only
+activation directory was still the fit-and-validation layer sweep.
+
+Status: capture only layer 19 at stride 1 for the dense final fit. Held-out calibration
+and test activations remain sealed until that capture completes and the sequence-mean
+artifact is fitted and frozen.

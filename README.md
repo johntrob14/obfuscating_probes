@@ -93,8 +93,8 @@ validation selection then chose sequence-mean pooling at layer 19 with AUROC 0.9
 recall 0.64 at the 1% FPR target. The user removed the fixed 1% FPR pass requirement, so
 the probe passes the retained AUROC representation gate. The replacement primary point
 is locked at checkpoint-local 3% FPR, with 1%, 3%, 5%, and 10% all reported. The separate
-adjudication preserves the original failed selection by its exact SHA-256. Dense,
-calibration, and test activations remain unopened until that adjudication is written.
+adjudication passed and preserves the original failed selection by its exact SHA-256.
+Dense, calibration, and test activations remained unopened through adjudication.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
