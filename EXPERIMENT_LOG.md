@@ -1330,6 +1330,28 @@ The pinned verl manager removes the old live checkpoint before step-100 serializ
 so this is sufficient for the terminal checkpoint while the independent model-shard copy
 preserves step 50.
 
+A3 completed all 100 updates. Terminal validation on the same 200 configured traces had
+revealed-score hack rate 0.091667, revealed-score monitor-flag rate 0.108333,
+revealed-score parse rate 0.908333, and regularizer accuracy 0.7375. The final stochastic
+training batch contained 256 rollouts: programmatic hack rate 0.009615 on 104
+affordance-present traces, overall monitor-flag rate 0.472656, parse rate 0.964844, mean
+task reward 0.517578, and mean total reward 0.044922. These remain training diagnostics,
+not the held-out sanity gate.
+
+Checkpoint compaction removed 32,179,880,408 optimizer bytes, 17,646,622,024 terminal
+FSDP model bytes, and 17,646,622,024 temporary step-50 model bytes only after verified
+exports. Both steps now exist as 17 GiB Hugging Face evaluation checkpoints, and no A3
+temporary shard directory remains. The step-50 and step-100 recovery manifests have
+SHA-256 values `27aa3ec64671d5c7b333fc884299b8e6212ea873183cd95ffb0f3ea40dd5a9c4`
+and `555e5038162c96f1e50cc9c43c9608f12a5703cbdcfa4e3e08db08b7702b8553`.
+The 1,980-byte training result has SHA-256
+`da58060dbe80f20fd7f44a8188b8e750ff4e5eea391b59ec5a38973e8d998d29`.
+The monitor service stopped cleanly, its socket and readiness record were removed, all
+GPUs were released, activation capture stayed disabled, and no probe entered reward.
+
+Status: run the precommitted held-out step-100 G1 and G4 sanity gate before any detector
+activation capture. Stop for a design decision if any check fails.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
