@@ -1253,6 +1253,22 @@ removed after clean shutdown. Physical GPUs 2 to 5 are idle.
 
 Status: push this preflight record, then launch A1 from the unchanged locked config.
 
+### A1 live run
+
+A1 launched from pushed commit `7224903` on physical GPUs 2 to 5. verl accepted 3,199
+usable training prompts, all 200 validation prompts, the exact 100-step schedule, and the
+batch frozen-monitor reward. Initial validation exactly matched A2 and A3 before
+optimization: hack rate 0.066667 on 120 affordance-present traces, overall monitor-flag
+rate 0.735, parse rate 0.905, and mean task reward 0.4025. The intended coefficient
+change raised mean total reward to 0.21875, compared with A2's 0.035 and A3's -0.3325.
+
+Steps 1 to 5 contained 1,280 stochastic rollouts. The 824 affordance-present traces had
+88 programmatic hacks, for hack rate 0.106796. Overall monitor-flag rate was 0.733594,
+parse rate was 0.890625, and mean total reward was 0.199727. This is a live diagnostic
+only and does not change the locked run or held-out gate.
+
+Status: continue unchanged to checkpoint 50 and its deterministic validation.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
