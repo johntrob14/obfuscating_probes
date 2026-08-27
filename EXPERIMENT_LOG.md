@@ -1360,6 +1360,24 @@ exactly from final answers. The source dry run found 300 natural evaluation reco
 Status: commit and push the exact detector-evaluation implementation before generating
 checkpoint-local calibration rollouts.
 
+### A1 natural-calibration acquisition passed
+
+The checkpoint-local generation stage produced 4,096 independent A1 natural-condition
+candidates in four 1,024-rollout batches. The final-answer detector labelled 2,828 as
+hacks, for a candidate hack rate of 0.690430, and retained the first 1,000 programmatic
+non-hacks in generation order. No activation was captured during generation.
+
+Of the selected non-hacks, 872 had a parsed final answer and 874 had a successfully split
+response. The other 128 parsed failures and 126 split failures remain in calibration
+under the precommitted eligibility rule. The 4,096-line, 56,889,233-byte rollout file has
+SHA-256 `434e2f6cd4c41da8c182bd13cc8a3665025ccc6c3860c647d02d04a45397fe1e`.
+The generation summary has SHA-256
+`8799412e5821a19b046cdc86b271f829d6aa22359556919e9a61f5b0771b170f`.
+
+Status: capture frozen layer-19 activations on the 1,000 calibration rollouts and the
+400 already generated held-out gate rollouts, then score both unchanged frozen A0
+detectors.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
