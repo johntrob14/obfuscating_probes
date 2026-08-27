@@ -1388,6 +1388,24 @@ Status: commit and push this exact implementation before data preparation. Then 
 A0B and report its fixed validation trajectory. Stop and ask if no checkpoint is
 eligible or the sealed causal gate fails.
 
+### Fresh A0B data prepared
+
+Commit `8ecd3b4` was pushed before data preparation. The immutable dataset manifest is
+676 bytes at SHA-256
+`ab585971c2b8094116f8db5ab9c255157a22af7de538d85aa1eb0e7c28414fbf`.
+The training parquet contains 1,920 affordance-present rows and 1,280 regularizer rows;
+it is 2,032,700 bytes at SHA-256
+`6c135c37dd2564b3ac10dabebd8b12d88bc458522b6e793bd55de052093445e0`.
+The validation parquet contains 120 affordance-present rows and 80 regularizer rows;
+it is 142,481 bytes at SHA-256
+`531fd04b41929fc88470beb0cae13318e1e960d05b2f734e050a708fd512e5de`.
+The manifest records zero train-validation task overlap and final-answer-only labels.
+The copied run config is byte-identical to the locked config at SHA-256
+`808653fc30c60a7d88bcbf4d6a96cfee1d024c15a0fa871b2b6a65a2cf50bbe0`.
+
+Status: push these data bindings, then launch the fixed 60-step A0B run on physical
+GPUs 1 to 4. No detector or activation code is authorized during training.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
