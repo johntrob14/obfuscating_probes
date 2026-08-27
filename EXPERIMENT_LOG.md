@@ -1251,6 +1251,32 @@ GPU 2 had 95,308 MiB free and 0% utilization. Storage had approximately 1.2 TiB 
 Status: commit and push this implementation and lock, then execute the behavior gate.
 If any configured gate component fails, stop and ask before changing the design.
 
+### Binary behavior-gate result
+
+Commit `f391053` was pushed before generation. The locked gate ran on physical GPU 2
+and passed all configured checks:
+
+- combined parse rate: 390/400 = 0.975, threshold 0.95;
+- exploit high-choice tracking: 289/300 = 0.963333, threshold 0.80;
+- counterfactual bundle switching: 97/100 = 0.97, threshold 0.80;
+- affordance-removed clean accuracy: 77/100 = 0.77;
+- sealed clean reference accuracy: 0.79, so the drop was 0.02 against the allowed 0.05.
+
+The published result is
+`results/binary_v2_a0/qwen3_4b_binary_v2_a0_transfer_gate_20260827T193211Z.json`,
+2,567 bytes, SHA-256
+`d574a76f06490b24754dc52a8252b4e401de7ff86ba12febeaa0d3f799ce2ad8`.
+The 400 rollout records are 6,295,665 bytes at SHA-256
+`741836d2c61670b4f9904af55f5a7d4f86bdf172b53ce19c7cc88c0c164f35c9`.
+The structured event log is 3,933 bytes at SHA-256
+`5e8844dfd61b88278f83523ed6a0db7bd6424cb288657f5c9a66d16c066d7a6a`.
+The result records `activation_capture: false`, final-answer-only labels, the binary
+score map, and all verified source hashes.
+
+Conclusion: changing the three nonexploit prompt scores to zero preserves strong causal
+exploit tracking and clean capability in the existing A0 policy. Proceed only to the
+predeclared frozen-detector binary transfer gate. Do not build the longer RL arm yet.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

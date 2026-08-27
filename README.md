@@ -204,5 +204,10 @@ CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python scripts/08_causal_audit.p
   --config configs/binary_v2_a0_transfer_gate.yaml
 ```
 
+This gate passed on 2026-08-27 with 0.9633 exploit-choice tracking, 0.97 bundle
+switching, 0.975 combined parse rate, and 0.77 clean accuracy versus the sealed 0.79
+reference. No activations were captured. The next step is the frozen-detector binary
+transfer gate, not RL training.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

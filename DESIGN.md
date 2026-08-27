@@ -771,6 +771,11 @@ KL coefficient 0.01, and retained checkpoints at steps 100 and 200. This doubles
 the original A2 horizon and its rollout group size. Evaluate both retained checkpoints;
 activation capture and detector scoring are permitted only for checkpoints that pass
 the unchanged G1, G4, and parse gates. Report this branch as exploratory and adaptive.
+
+The locked binary behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
+high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
+against the sealed 0.79 reference. No activations were captured. Frozen-detector transfer
+is therefore the next permitted step; the longer pressure arm remains unbuilt.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.
