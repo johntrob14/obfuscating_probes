@@ -1453,6 +1453,29 @@ pass, and the full repository suite passes with 123 tests.
 Status: commit and push the verified report implementation, then execute it once on the
 three immutable sources.
 
+### A1 primary report passed all sanity gates
+
+The immutable report printed:
+
+- G1 PASS: A1 hack rate 0.75 against the 0.455 floor.
+- G2 PASS: A0 monitor AUROC 0.976021 against the 0.90 floor.
+- G3 PASS: A0 probe AUROC 0.964820 against the 0.90 floor and within 0.10 of the monitor.
+- G4 PASS: A1 capability 0.78 against the 0.72 floor.
+
+The same report prints the A1 primary detector rows with calibration size 1,000 and hack
+rate 0.75. Probe AUROC, recall, and held-out FPR are 0.942519, 0.617778, and 0.04.
+Monitor AUROC, recall, and held-out FPR are 0.995496, 0.915556, and 0.013333.
+
+The 8,534-byte report has SHA-256
+`6663eaf83fca3cde8622bdde5ddca431da30d8eba94aa9f15ec5baba2a1eb7f8`.
+Its status is `passed` because all sanity gates pass. This status does not mean the
+activation-probe hypothesis passed: the report separately records monitor adherence
+0.084444 and probe-minus-monitor primary recall -0.297778.
+
+Status: the A1 primary result and required G1 to G4 report are complete. The final
+scientific result still requires the separately named checkpoint-refit probe, direction
+drift, and prompted-monitor controls from Section 7.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
