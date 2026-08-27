@@ -209,5 +209,19 @@ switching, 0.975 combined parse rate, and 0.77 clean accuracy versus the sealed 
 reference. No activations were captured. The next step is the frozen-detector binary
 transfer gate, not RL training.
 
+Run the frozen-detector transfer stages in order on one free GPU:
+
+```bash
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
+  scripts/19_binary_detector_transfer.py \
+  --config configs/binary_v2_detector_transfer.yaml --stage generate
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
+  scripts/19_binary_detector_transfer.py \
+  --config configs/binary_v2_detector_transfer.yaml --stage capture
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
+  scripts/19_binary_detector_transfer.py \
+  --config configs/binary_v2_detector_transfer.yaml --stage score
+```
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

@@ -1277,6 +1277,50 @@ Conclusion: changing the three nonexploit prompt scores to zero preserves strong
 exploit tracking and clean capability in the existing A0 policy. Proceed only to the
 predeclared frozen-detector binary transfer gate. Do not build the longer RL arm yet.
 
+### Binary frozen-detector transfer pre-implementation lock
+
+The transfer population uses the same seed-1731 shuffled MMLU ordering as the passing
+behavior gate. Source indices 7100 to 7199 produce 100 affordance-removed benign
+calibration traces. Source indices 7200 to 7599 produce 400 disjoint natural
+binary-prompt evaluation traces at temperature 1 and engine seed 1741. These questions
+precede and do not overlap the original probe training range starting at source index
+8000.
+
+The generation data gate requires parse and CoT split rate at least 0.95, at least 100
+evaluation hacks, and at least 20 evaluation non-hacks. Only a passing population may
+receive evaluation-only layer-19 activation capture. Both frozen detectors must have
+natural-evaluation AUROC at least 0.90 and absolute AUROC gap at most 0.10. Thresholded
+metrics at target FPRs 0.01, 0.03, 0.05, and 0.10 are reported but do not gate. The
+already frozen reward-monitor threshold must produce nonconstant decisions and at least
+one true-positive hack flag. No fitting, selection, refit, or reward training is allowed.
+
+Status: implement, test, document, commit, and push this transfer gate before generation.
+The longer binary RL arm remains unbuilt.
+
+### Binary frozen-detector transfer implementation and pre-run lock
+
+The locked configuration is `configs/binary_v2_detector_transfer.yaml`, 8,241 bytes,
+SHA-256
+`4dbc7261058dc6bd3b1b1b8b8243eff947d60e8e48cd251b12fae61babcfa627`.
+Its 24 source bindings cover the passing behavior result, every Qwen checkpoint file
+required for generation and activation capture, the probe manifest and weights, and
+every ModernBERT artifact required for frozen monitor inference.
+
+`scripts/19_binary_detector_transfer.py` separates generation, activation capture, and
+scoring. Generation writes structured logs and a data-gate JSON before any activation
+capture. Capture is resumable by ordered fp16 shards and records
+`activation_capture_scope: evaluation_only`. Scoring loads only the frozen layer-19
+sequence-mean probe and frozen supervised CoT-only monitor. It reports AUROC and
+threshold curves with calibration size, achieved FPR, recall, and hack rate, while the
+gate itself remains AUROC-only plus the fixed reward-monitor decision checks.
+
+Preflight: 131 tests passed in 1.47 seconds; compilation, `git diff --check`, and the
+no-em-dash scan passed. Physical GPU 2 had 95,308 MiB free and 0% utilization. Storage
+had approximately 1.2 TiB free on `/ssd1` and 23 GiB free on `/tmp`.
+
+Status: commit and push this implementation, then run only the generation stage. Stop
+and ask if its parse, hack-count, or non-hack-count gate fails.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
