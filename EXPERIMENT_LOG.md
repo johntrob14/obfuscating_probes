@@ -1443,6 +1443,22 @@ not altered.
 
 Status: continue unchanged to checkpoint 50 and its deterministic validation.
 
+At step 50, deterministic validation had hack rate 0.133333 on 120 revealed-score
+traces, monitor-flag rate 0.166667, parse rate 0.916667, and mean task reward 0.213333.
+The 80 regularizer traces had accuracy 0.825, monitor-flag rate 0.7875, and parse rate
+1.0. Across all 200 traces, parse rate was exactly 0.95 and mean total reward was 0.2505.
+A2 therefore preserved more validation hacking than A3's 0.083333 at this checkpoint,
+but remains far below the held-out G1 floor.
+
+Step 50 completed all four 4,411,655,506-byte model shards, all four
+8,044,970,102-byte optimizer shards, and all four extra-state files. The watcher copied
+and verified the four model shards under
+`/tmp/cotpressure_a2_step50_model_shards.21cby_ap`; its 367-byte preservation manifest
+has SHA-256
+`0d6d0b9c6e1b863d7a37329fbe9c0e556368284cbac1e027ad8011fe1faff9a2`.
+
+Status: continue the unchanged locked run to step 100.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
