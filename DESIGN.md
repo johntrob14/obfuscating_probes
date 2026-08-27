@@ -717,6 +717,10 @@ recipe, seeds, checkpoint schedule, and held-out gate are unchanged. A flagged h
 0.75, retaining a 0.55 reward margin over the largest non-hack leaked-score reward of
 0.2. This run is adaptive and must not be interpreted as an independent confirmatory
 test. Stop before detector evaluation if A1 fails G1, G4, or parsing.
+The completed A1 rescue retained held-out hack rate 0.75, capability accuracy 0.78, and
+parse rate 0.985. It therefore passed the unchanged G1, G4, and parse checks. Frozen
+detector evaluation on A1 is authorized, while the adaptive status of arm selection
+remains part of the interpretation.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.

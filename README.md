@@ -169,7 +169,10 @@ missed the unchanged 0.455 G1 floor. Capability accuracy was 0.78 and parse rate
 0.97, so G4 and parsing passed. The authorized second adaptive rescue is A1 at lambda
 0.25 with the same frozen monitor, data, optimization recipe, seeds, checkpoint schedule,
 and unchanged held-out G1, G4, and parse checks. A1 must pass before any detector
-activations are captured.
+activations are captured. The completed A1 held-out gate passed all three checks: hack
+rate 0.75 exceeded the 0.455 G1 floor, capability accuracy was 0.78 against the 0.72 G4
+floor, and parse rate was 0.985 against the 0.95 floor. Frozen detector evaluation on A1
+is now authorized.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
