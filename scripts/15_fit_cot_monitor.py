@@ -13,6 +13,7 @@ from typing import Any
 from cotpressure.causal_probe_config import (
     CausalProbeConfig,
     load_causal_probe_config,
+    verify_causal_probe_sources,
 )
 from cotpressure.causal_probe_data import (
     CausalProbeRecord,
@@ -47,6 +48,7 @@ def main() -> int:
     config = load_supervised_cot_monitor_config(monitor_config_path)
     base_config_path = Path(config.run.source_causal_probe_config).resolve()
     base = load_causal_probe_config(base_config_path)
+    source_bindings = verify_causal_probe_sources(base)
     _validate_binding(config, base, base_config_path)
     output_directory = Path(config.run.source_output_directory).resolve()
     rollout_path = output_directory / config.data.source_rollout_file
@@ -76,6 +78,7 @@ def main() -> int:
         logger.log(
             "supervised_cot_monitor_source_validated",
             source_rollout_sha256=config.data.source_rollout_sha256,
+            causal_probe_source_bindings=source_bindings,
             record_checks=record_checks,
             training_example_count=len(training_examples),
             validation_example_count=len(validation_examples),

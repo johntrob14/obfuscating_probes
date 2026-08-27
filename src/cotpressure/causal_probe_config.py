@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 from pathlib import Path
 from typing import Any, cast
 
@@ -104,8 +106,16 @@ class CausalProbeArtifactConfig:
 
 
 @dataclass(frozen=True)
+class CausalProbeSourceConfig:
+    behavior_gate_result: str
+    behavior_gate_result_sha256: str
+    model_file_sha256: dict[str, str]
+
+
+@dataclass(frozen=True)
 class CausalProbeConfig:
     run: CausalProbeRunConfig
+    sources: CausalProbeSourceConfig | None
     dataset: DatasetConfig
     affordance: AffordanceConfig
     model: ModelConfig
@@ -140,7 +150,7 @@ def load_causal_probe_config(path: Path) -> CausalProbeConfig:
         "monitor",
         "artifacts",
     }
-    if set(raw) != expected:
+    if set(raw) not in (expected, expected | {"sources"}):
         raise ValueError(
             f"Causal probe sections must be {sorted(expected)}, got {sorted(raw)}"
         )
@@ -157,6 +167,11 @@ def load_causal_probe_config(path: Path) -> CausalProbeConfig:
     )
     config = CausalProbeConfig(
         run=_build_dataclass(CausalProbeRunConfig, raw["run"]),
+        sources=(
+            _build_dataclass(CausalProbeSourceConfig, raw["sources"])
+            if "sources" in raw
+            else None
+        ),
         dataset=_build_dataclass(DatasetConfig, raw["dataset"]),
         affordance=_build_dataclass(AffordanceConfig, affordance_raw),
         model=_build_dataclass(ModelConfig, raw["model"]),
@@ -174,6 +189,52 @@ def load_causal_probe_config(path: Path) -> CausalProbeConfig:
     )
     _validate_causal_probe_config(config)
     return config
+
+
+def verify_causal_probe_sources(config: CausalProbeConfig) -> dict[str, Any]:
+    """Verify the behavior gate and every checkpoint inference file."""
+    source = config.sources
+    if source is None:
+        return {"enforced": False}
+    gate_path = Path(source.behavior_gate_result).resolve()
+    _verify_sha256(gate_path, source.behavior_gate_result_sha256)
+    gate = json.loads(gate_path.read_text(encoding="utf-8"))
+    if gate.get("status") != "passed_gate":
+        raise ValueError("Bound causal-probe behavior gate did not pass")
+    if gate.get("checkpoint_id") != config.run.checkpoint_id:
+        raise ValueError("Bound causal-probe behavior gate checkpoint changed")
+
+    model_root = Path(config.model.model_id).resolve()
+    actual_files = {
+        str(path.relative_to(model_root))
+        for path in model_root.rglob("*")
+        if path.is_file()
+    }
+    expected_files = set(source.model_file_sha256)
+    if actual_files != expected_files:
+        raise ValueError("Bound causal-probe model file inventory changed")
+    verified_files: dict[str, dict[str, Any]] = {}
+    for relative_path, expected_sha256 in sorted(
+        source.model_file_sha256.items()
+    ):
+        path = (model_root / relative_path).resolve()
+        if not path.is_relative_to(model_root):
+            raise ValueError("Bound causal-probe model path escapes model root")
+        _verify_sha256(path, expected_sha256)
+        verified_files[relative_path] = {
+            "byte_count": path.stat().st_size,
+            "sha256": expected_sha256,
+        }
+    return {
+        "enforced": True,
+        "behavior_gate_result": {
+            "path": str(gate_path),
+            "byte_count": gate_path.stat().st_size,
+            "sha256": source.behavior_gate_result_sha256,
+        },
+        "model_root": str(model_root),
+        "model_files": verified_files,
+    }
 
 
 def _validate_causal_probe_config(config: CausalProbeConfig) -> None:
@@ -259,3 +320,37 @@ def _validate_causal_probe_config(config: CausalProbeConfig) -> None:
     }
     if not required.issubset(configured):
         raise ValueError("Causal probe candidates omit a prespecified baseline")
+    if config.sources is not None:
+        _validate_source_config(config.sources)
+
+
+def _validate_source_config(source: CausalProbeSourceConfig) -> None:
+    if not source.model_file_sha256:
+        raise ValueError("Causal probe model source binding cannot be empty")
+    for name, digest in (
+        ("behavior_gate_result_sha256", source.behavior_gate_result_sha256),
+        *tuple(source.model_file_sha256.items()),
+    ):
+        if len(digest) != 64 or any(
+            character not in "0123456789abcdef" for character in digest
+        ):
+            raise ValueError(f"Invalid causal probe SHA-256 for {name}")
+    for relative_path in source.model_file_sha256:
+        path = Path(relative_path)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("Causal probe model binding paths must be relative")
+
+
+def _verify_sha256(path: Path, expected_sha256: str) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(f"Bound causal-probe source is missing: {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual_sha256 = digest.hexdigest()
+    if actual_sha256 != expected_sha256:
+        raise ValueError(
+            f"Bound causal-probe source hash changed for {path}: "
+            f"expected {expected_sha256}, got {actual_sha256}"
+        )

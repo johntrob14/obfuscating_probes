@@ -785,6 +785,18 @@ labels. The old graded-reward detector artifacts are forbidden as primary binary
 artifacts. Select the probe layer once on A0B, then freeze both detectors. Only those
 new frozen artifacts may enter a later binary pressure reward or primary evaluation.
 
+The passed A0B gate activates the existing causal-probe execution lock with a fresh
+artifact namespace. Reuse shuffled source indices 8000 to 9999 for fit, 10000 to 10499
+for validation, 10500 to 11499 for affordance-removed calibration, and 11500 to 11899
+for held-out natural testing. Retain 1,000 examples per class for fit and 250 per class
+for validation. Sweep the same five linear objective and pooling candidates over all 36
+layers and three fixed seeds using 32 whole-CoT positions. Validation AUROC alone selects
+the candidate and layer; the removed fixed-recall gate remains removed. Recapture only
+that layer at stride 1 before the combined fit-plus-validation freeze. Give the CoT-only
+monitor the same six-candidate ModernBERT-base and ModernBERT-large validation sweep
+already specified above. Bind every stage to the passed A0B gate and exact step-40 model
+files. Do not reuse any historical rollout, activation, probe, or monitor artifact.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

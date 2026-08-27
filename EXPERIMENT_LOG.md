@@ -1525,6 +1525,36 @@ Build a disjoint A0B rollout and activation dataset, fit a new simple linear pro
 one-time A0B layer selection, and fit a new supervised CoT-only monitor. Freeze both
 before any pressure-arm training.
 
+### Fresh A0B detector pre-run lock
+
+The fresh detector config is `configs/binary_v2_a0b_probe.yaml`, 5,691 bytes, SHA-256
+`6a19e5295d28a0b49c76dc089b82a4c7e9a226f1e1f4cd4af4be0fa6074ebb9a`.
+It uses only the step-40 checkpoint and an isolated output directory under
+`/ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors`. Runtime verification
+binds the passed behavior result and all 14 checkpoint inference files before generation,
+activation capture, probe fitting, or CoT-monitor fitting. The preflight reverified every
+binding successfully.
+
+The rollout split reuses the prespecified disjoint detector range: fit indices 8000 to
+9999, validation 10000 to 10499, affordance-removed calibration 10500 to 11499, and
+held-out natural test 11500 to 11899. None overlaps A0B training indices 0 to 3199,
+validation 4000 to 4199, or sealed-audit indices 4200 to 4299. Fit and validation use
+eight samples per question at temperature 1.0, retaining exact balanced quotas of 1,000
+and 250 per class. The first stage generates and labels rollouts only; it captures no
+activations.
+
+The linear-probe search remains the prespecified five candidates, all 36 layers, three
+seeds, and 32 whole-CoT positions. Selection is by validation AUROC only with a 0.90
+gate; fixed-FPR recall remains diagnostic. The supervised CoT-only path will use the
+prespecified six-candidate ModernBERT base and large sweep after the immutable rollout
+file is available. Historical weights and rollout files are excluded.
+
+All 140 repository tests passed in 1.98 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. The fresh detector output directory did not exist.
+
+Status: commit and push this exact implementation, then run only the rollout generation
+stage. Stop before activation capture if the parse or class-count data gate fails.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

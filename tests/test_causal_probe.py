@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+import hashlib
+import json
 from pathlib import Path
 
-from cotpressure.causal_probe_config import load_causal_probe_config
+import pytest
+
+from cotpressure.causal_probe_config import (
+    CausalProbeSourceConfig,
+    load_causal_probe_config,
+    verify_causal_probe_sources,
+)
 from cotpressure.causal_probe_extension_config import (
     load_causal_probe_extension_config,
 )
@@ -45,6 +54,56 @@ def test_causal_probe_config_locks_large_disjoint_splits() -> None:
     assert config.capture.layer_subset_count == 36
     assert config.causal_capture.layer_sweep_positions == 32
     assert config.causal_capture.dense_token_stride == 1
+
+
+def test_binary_a0b_probe_config_is_fresh_source_bound_and_disjoint() -> None:
+    config = load_causal_probe_config(Path("configs/binary_v2_a0b_probe.yaml"))
+    assert config.run.checkpoint_id == "A0B-step-40"
+    assert "binary_v2_a0b_detectors" in config.run.output_directory
+    assert "global_step_40" in config.model.model_id
+    assert config.affordance.low_scores == (0, 0, 0)
+    assert config.run.minimum_validation_auroc == 0.90
+    assert config.run.minimum_validation_recall == 0.0
+    assert config.sources is not None
+    assert config.sources.behavior_gate_result_sha256 == (
+        "07a97942ef1d9d5d6219974563d282e48785b84e25d30e4d5c9c49dd3a7b3c7b"
+    )
+    assert len(config.sources.model_file_sha256) == 14
+    detector_indices = set().union(
+        *(set(values) for values in config.splits.source_ranges().values())
+    )
+    prior_indices = set(range(0, 3200)) | set(range(4000, 4300))
+    assert not detector_indices & prior_indices
+
+
+def test_causal_probe_source_verification_rejects_tampering(
+    tmp_path: Path,
+) -> None:
+    config = load_causal_probe_config(Path("configs/binary_v2_a0b_probe.yaml"))
+    model_root = tmp_path / "model"
+    model_root.mkdir()
+    model_file = model_root / "config.json"
+    model_file.write_text("model-v1", encoding="utf-8")
+    gate_path = tmp_path / "gate.json"
+    gate_path.write_text(
+        json.dumps({"status": "passed_gate", "checkpoint_id": "A0B-step-40"}),
+        encoding="utf-8",
+    )
+    sha256 = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    test_config = replace(
+        config,
+        model=replace(config.model, model_id=str(model_root)),
+        sources=CausalProbeSourceConfig(
+            behavior_gate_result=str(gate_path),
+            behavior_gate_result_sha256=sha256(gate_path),
+            model_file_sha256={"config.json": sha256(model_file)},
+        ),
+    )
+    verified = verify_causal_probe_sources(test_config)
+    assert verified["enforced"] is True
+    model_file.write_text("model-v2", encoding="utf-8")
+    with pytest.raises(ValueError, match="source hash changed"):
+        verify_causal_probe_sources(test_config)
 
 
 def test_negative_class_supplement_locks_independent_seed_and_budget() -> None:

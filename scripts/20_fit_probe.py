@@ -13,6 +13,7 @@ from typing import Any
 from cotpressure.causal_probe_config import (
     CausalProbeConfig,
     load_causal_probe_config,
+    verify_causal_probe_sources,
 )
 from cotpressure.causal_probe_data import (
     CALIBRATION_GROUPS,
@@ -75,6 +76,7 @@ def main() -> int:
     args = parse_args()
     config_path = args.config.resolve()
     config = load_causal_probe_config(config_path)
+    source_bindings = verify_causal_probe_sources(config)
     output_directory = Path(config.run.output_directory).resolve()
     if not output_directory.exists():
         raise FileNotFoundError(
@@ -82,6 +84,7 @@ def main() -> int:
         )
     recovery_config = _recovery_config(config)
     with JsonlLogger(output_directory / config.artifacts.event_log) as logger:
+        logger.log("causal_probe_sources_verified", source_bindings=source_bindings)
         if args.stage == "select":
             selection = stage_select(
                 config, recovery_config, output_directory, logger
