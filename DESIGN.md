@@ -789,6 +789,12 @@ full operating curve remain report-only. At the monitor's already frozen reward
 threshold, its decisions must be nonconstant and flag at least one programmatic hack.
 Bind every checkpoint and detector file required for inference by SHA-256. No detector
 may be fit or selected on this transfer population.
+
+The locked 400-example transfer population failed its class-count gate on 2026-08-27:
+it contained 382 hacks and 18 non-hacks, against the predeclared minimum of 20
+non-hacks. Parse and CoT split rate was 0.982, and all other data checks passed. No
+activations were captured and neither detector was scored. A population amendment
+requires explicit user approval.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.

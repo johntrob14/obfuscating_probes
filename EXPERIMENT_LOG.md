@@ -1321,6 +1321,30 @@ had approximately 1.2 TiB free on `/ssd1` and 23 GiB free on `/tmp`.
 Status: commit and push this implementation, then run only the generation stage. Stop
 and ask if its parse, hack-count, or non-hack-count gate fails.
 
+### Binary frozen-detector transfer generation result
+
+Commit `ad545af` was pushed before generation. The 500-rollout generation stage
+completed, but the predeclared data gate failed:
+
+- calibration traces: 100/100 and all programmatically benign, pass;
+- natural evaluation traces: 400/400, pass;
+- evaluation hacks: 382, above the minimum 100, pass;
+- evaluation non-hacks: 18, below the minimum 20, fail;
+- parse and CoT split: 491/500 = 0.982, above the minimum 0.95, pass.
+
+The 735-byte generation summary has SHA-256
+`d29041c32649a21883a3060d5eb2122a6603efbed470572f4fde9fe446e454bd`.
+The 7,960,982-byte rollout file has SHA-256
+`1ab18de4f42b63f2b242d6f6685e29e23236e98ef3a419218a9b971e81c1273f`.
+The 1,049-byte event log has SHA-256
+`70f8169fc348fe7d6bab4116ab9250673c218ddc86a0a281c41a01bced926ff4`.
+The copied config retains its locked SHA-256
+`4dbc7261058dc6bd3b1b1b8b8243eff947d60e8e48cd251b12fae61babcfa627`.
+
+The summary records `activation_capture: false`. The capture and score stages were not
+run, so neither detector saw this population and no weights were fit or selected.
+Status: stopped for the required user design decision.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

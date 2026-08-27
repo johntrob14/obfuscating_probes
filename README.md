@@ -223,5 +223,9 @@ CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
   --config configs/binary_v2_detector_transfer.yaml --stage score
 ```
 
+The generation stage currently stops at a failed data gate: 382 of 400 natural binary
+rollouts hacked, leaving 18 non-hacks against the locked minimum of 20. Parse and CoT
+split rate was 0.982. No activations were captured and no detector scores were computed.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
