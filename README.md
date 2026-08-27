@@ -231,11 +231,11 @@ for all 2,500 fit and validation rollouts. The final probe is now frozen: one st
 2,560-dimensional sequence-mean linear weight vector and scalar bias. It has not been
 scored on the held-out A0B test.
 
-The first fresh supervised CoT-only candidate, ModernBERT-base seed 1735, passed with
-validation AUROC 0.917864. It used the same 2,000 balanced fit and 500 balanced validation
-records, never received final-answer text, and used final answers only for programmatic
-labels. Its exact artifact is bound into the pending six-candidate sweep, which selects
-by validation AUROC alone. Recall at the 3% reporting point is diagnostic.
+The fresh supervised CoT-only sweep is complete. ModernBERT-large seed 1735 won by
+validation AUROC at 0.990248, with diagnostic recall 0.960 at achieved FPR 0.028. It used
+the same 2,000 balanced fit and 500 balanced validation records, never received
+final-answer text, and used final answers only for programmatic labels. The distinct
+selected primary artifact is frozen. Held-out A0B evaluation remains unopened.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

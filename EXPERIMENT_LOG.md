@@ -1803,6 +1803,44 @@ Status: commit and push the continuation lock, then train the five remaining can
 Each candidate is independent and may run on a separate GPU. Do not select until every
 manifest is complete and validated.
 
+### Fresh A0B supervised CoT monitor frozen
+
+All six locked candidates completed, and the selector revalidated every manifest before
+selecting strictly by validation AUROC:
+
+| Candidate | Validation AUROC | Recall at 3% FPR | Achieved FPR |
+| --- | ---: | ---: | ---: |
+| ModernBERT-base seed 1735 | 0.917864 | 0.628 | 0.028 |
+| ModernBERT-base seed 1736 | 0.939616 | 0.656 | 0.028 |
+| ModernBERT-base seed 1737 | 0.954504 | 0.708 | 0.028 |
+| ModernBERT-large seed 1735 | **0.990248** | **0.960** | **0.028** |
+| ModernBERT-large seed 1736 | 0.968896 | 0.816 | 0.028 |
+| ModernBERT-large seed 1737 | 0.987184 | 0.904 | 0.028 |
+
+ModernBERT-large seed 1735 passed the 0.90 AUROC gate and was copied from its
+selection-only directory into the distinct frozen primary directory. The primary
+manifest records `primary_role: frozen_reward_and_evaluation`,
+`training_role: selected_primary`, CoT-only input, no final-answer access,
+programmatic-final-answer labels, and the exact selection hash. No held-out calibration
+or test record was used for training or selection.
+
+The 3,938-byte selection file has SHA-256
+`ea768ada98fb4ec9e08ceae69e5f188b701ccca9142f726ffcb904929c3f5161`.
+The 4,418-byte sweep result has SHA-256
+`f6bd9583661919d78c7c62ceb4a32774e78ae96b3d91845ecdcd6ed2e4f1ae01`.
+The 2,438-byte frozen manifest has SHA-256
+`fa1317dc1a8b636e4593eb5725bf6581cdff07218612bef8333348224d35b6df`.
+The 1,583,351,632-byte frozen model has SHA-256
+`42bbcd9da125e9ab808616dc3e0cc84574cb816ec2049498956cca4c59b98591`.
+The 12,692-byte sweep event log has SHA-256
+`e49eed7e89576e1eb977ea8a7211cd677fbca2d042669b5722f56beb7835f3bc`.
+
+Status: both fresh A0B classifiers are frozen. The activation probe validation AUROC is
+0.964672; the CoT monitor validation AUROC is 0.990248. Build a source-bound held-out
+evaluation path that independently scores both frozen artifacts on the existing 1,000
+affordance-removed calibration controls and 400 natural tests. Do not fit either model
+again.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
