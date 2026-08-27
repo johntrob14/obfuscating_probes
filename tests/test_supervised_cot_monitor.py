@@ -142,6 +142,27 @@ def test_final_monitor_sweep_locks_architectures_seeds_and_effective_batch() -> 
     assert config.gate.minimum_validation_recall == 0.80
 
 
+def test_binary_a0b_monitor_sweep_binds_fresh_seed_and_auroc_gate() -> None:
+    config = load_supervised_cot_monitor_sweep_config(
+        Path("configs/binary_v2_a0b_supervised_cot_monitor_sweep.yaml")
+    )
+    assert config.run.checkpoint_id == "A0B-step-40"
+    assert config.run.selection_metric == "validation_auroc"
+    assert config.source.monitor_config_byte_count == 1590
+    assert config.source.monitor_config_sha256 == (
+        "f102aabc109c8a1e0f7c7fd736c1acf1e917ab4a1b249457c789e2e738cc8a87"
+    )
+    assert config.source.reused_manifest_sha256 == (
+        "283516dd012e1c8b957705a6493cf312ca16bda2870d6766d6945f8664848eba"
+    )
+    assert config.source.reused_validation_scores_sha256 == (
+        "bf3f0853bb066390e3c7ecc4150f9ebb9b402bc18b438e15b8ae91c3a970d61b"
+    )
+    assert config.gate.minimum_validation_auroc == 0.90
+    assert config.gate.minimum_validation_recall == 0.0
+    assert len(config.candidates) == 6
+
+
 def test_final_monitor_selection_uses_auroc_and_not_recall() -> None:
     config = load_supervised_cot_monitor_sweep_config(
         Path("configs/causal_a0_supervised_cot_monitor_sweep.yaml")

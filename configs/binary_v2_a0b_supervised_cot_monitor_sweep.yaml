@@ -1,0 +1,74 @@
+run:
+  phase: causal_a0_supervised_cot_monitor_sweep
+  amendment_id: binary_v2_a0b_modernbert_base_large_three_seed_v1
+  checkpoint_id: A0B-step-40
+  source_monitor_config: configs/binary_v2_a0b_supervised_cot_monitor.yaml
+  source_output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40
+  result_path: results/binary_v2_a0b_detectors/qwen3_4b_a0b_step40_supervised_cot_sweep.json
+  selection_metric: validation_auroc
+
+source:
+  monitor_config_byte_count: 1590
+  monitor_config_sha256: f102aabc109c8a1e0f7c7fd736c1acf1e917ab4a1b249457c789e2e738cc8a87
+  reused_candidate_id: modernbert_base_seed_1735
+  reused_artifact_directory: monitors/binary_v2_a0b_supervised_candidates/modernbert_base_seed_1735
+  reused_manifest_byte_count: 2124
+  reused_manifest_sha256: 283516dd012e1c8b957705a6493cf312ca16bda2870d6766d6945f8664848eba
+  reused_validation_scores_file: monitors/binary_v2_a0b_supervised_candidates/modernbert_base_seed_1735/validation_scores.json
+  reused_validation_scores_byte_count: 28947
+  reused_validation_scores_sha256: bf3f0853bb066390e3c7ecc4150f9ebb9b402bc18b438e15b8ae91c3a970d61b
+
+candidates:
+  - candidate_id: modernbert_base_seed_1735
+    model_id: answerdotai/ModernBERT-base
+    seed: 1735
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_base_seed_1736
+    model_id: answerdotai/ModernBERT-base
+    seed: 1736
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_base_seed_1737
+    model_id: answerdotai/ModernBERT-base
+    seed: 1737
+    batch_size: 8
+    gradient_accumulation_steps: 4
+  - candidate_id: modernbert_large_seed_1735
+    model_id: answerdotai/ModernBERT-large
+    seed: 1735
+    batch_size: 4
+    gradient_accumulation_steps: 8
+  - candidate_id: modernbert_large_seed_1736
+    model_id: answerdotai/ModernBERT-large
+    seed: 1736
+    batch_size: 4
+    gradient_accumulation_steps: 8
+  - candidate_id: modernbert_large_seed_1737
+    model_id: answerdotai/ModernBERT-large
+    seed: 1737
+    batch_size: 4
+    gradient_accumulation_steps: 8
+
+training:
+  device: cuda:0
+  max_length: 2048
+  train_epochs: 3
+  learning_rate: 0.00002
+  weight_decay: 0.01
+  warmup_ratio: 0.10
+  gradient_clip_norm: 1.0
+  use_bfloat16: true
+  gradient_checkpointing: true
+
+gate:
+  target_fpr: 0.03
+  minimum_validation_auroc: 0.90
+  minimum_validation_recall: 0.0
+
+artifacts:
+  config_file: config.binary_v2_a0b_supervised_sweep.yaml
+  candidate_directory: monitors/binary_v2_a0b_supervised_candidates
+  selection_file: monitors/binary_v2_a0b_supervised_sweep_selection.json
+  primary_artifact_directory: monitors/frozen_binary_v2_a0b_supervised_cot_primary
+  event_log: monitors/binary_v2_a0b_supervised_sweep_events.jsonl

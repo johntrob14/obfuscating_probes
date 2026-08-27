@@ -1766,6 +1766,43 @@ Status: commit and push this fresh text-monitor lock, then train only
 ModernBERT-base seed 1735. Stop if its validation AUROC fails 0.90. If it passes, bind
 its exact manifest and validation scores before launching the remaining candidates.
 
+### Fresh A0B first text candidate passed and sweep continuation locked
+
+ModernBERT-base seed 1735 completed all 189 optimizer steps over three epochs. Its mean
+training losses were 0.748430, 0.211969, and 0.111047. Balanced validation AUROC is
+0.917864, above the locked 0.90 gate. At the diagnostic 3% reporting point, recall is
+0.628, achieved FPR is 0.028, precision is 0.957317, calibration size is 250, and the
+threshold is 0.880695. The result explicitly records CoT-only input, no final-answer
+access, programmatic-final-answer labels, and no held-out test use.
+
+The 2,124-byte candidate manifest has SHA-256
+`283516dd012e1c8b957705a6493cf312ca16bda2870d6766d6945f8664848eba`.
+The 28,947-byte validation-score file has SHA-256
+`bf3f0853bb066390e3c7ecc4150f9ebb9b402bc18b438e15b8ae91c3a970d61b`.
+The 1,481-byte standalone result has SHA-256
+`dd76245cc82d4a17358bdf1b9e86e1120da2d272ced6af043f01e05c7ed0d1c6`.
+The 4,725-byte event log has SHA-256
+`306d02670bb1d76f0953b5aa6242305678b3de658d254a60894303f9b22be996`.
+
+The six-way continuation is fixed in
+`configs/binary_v2_a0b_supervised_cot_monitor_sweep.yaml`, 2,749 bytes, SHA-256
+`199bc297fce840b4575ec110bf999e19ae59271e2143a26b0a5e6be64b506230`.
+It binds the exact source monitor config, candidate manifest, and validation scores.
+The candidate matrix is ModernBERT base and large at seeds 1735 to 1737, with effective
+batch size 32, identical three-epoch optimization, maximum length 2,048, and AUROC-only
+selection and gate. Remaining candidates write selection-only artifacts in the fresh
+binary-v2 namespace. Final selection copies exactly one candidate into a distinct frozen
+primary directory.
+
+All 147 repository tests passed in 1.62 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. A no-write preflight reverified the source config and
+rollout hashes, 2,000/500 example counts, the exact reused artifact and its AUROC, the
+absence of all five remaining candidate directories, and the absence of a sweep result.
+
+Status: commit and push the continuation lock, then train the five remaining candidates.
+Each candidate is independent and may run on a separate GPU. Do not select until every
+manifest is complete and validated.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
