@@ -1437,6 +1437,22 @@ Status: the A1 primary comparison is complete. The frozen probe still works in t
 sense, but it performs materially worse than the CoT monitor at every reported operating
 point. The three required control analyses remain to ship with the final result.
 
+### A1 primary report implementation verified
+
+`scripts/50_report.py` now verifies immutable source byte counts and hashes, recomputes
+G1 to G4 from the bound A0 and A1 metrics, prints one pass or fail line per gate, retains
+the full mandatory detector curve, and writes an idempotent JSON report. The report path
+rejects refit primary weights, RL activation capture, non-CoT monitor input, final-answer
+monitor access, nonprogrammatic labels, or a changed FPR matrix.
+
+The 1,012-byte report config has SHA-256
+`e051a567f7997da339738f93ab14b885c5b6658a9f2c26afb733b3981935933c`
+and binds the A1 sanity gate, A0 AUROC adjudication, and A1 detector result. Focused tests
+pass, and the full repository suite passes with 123 tests.
+
+Status: commit and push the verified report implementation, then execute it once on the
+three immutable sources.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the

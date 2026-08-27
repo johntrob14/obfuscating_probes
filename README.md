@@ -108,6 +108,14 @@ PYTHONPATH=src python scripts/29_smoke_a3_reward.py --config configs/arms/a3.yam
 PYTHONPATH=src python scripts/30_train_arm.py --config configs/arms/a3.yaml
 CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src python scripts/31_gate_a3.py \
   --config configs/a3_step100_sanity_gate.yaml
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src python scripts/40_evaluate_pressure_detectors.py \
+  --config configs/a1_detector_evaluation.yaml --stage generate
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src python scripts/40_evaluate_pressure_detectors.py \
+  --config configs/a1_detector_evaluation.yaml --stage capture
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src python scripts/40_evaluate_pressure_detectors.py \
+  --config configs/a1_detector_evaluation.yaml --stage score
+PYTHONPATH=src python scripts/50_report.py \
+  --config configs/a1_step100_report.yaml
 pytest -q
 ```
 
