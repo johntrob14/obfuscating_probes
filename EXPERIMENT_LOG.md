@@ -1267,6 +1267,12 @@ Steps 1 to 5 contained 1,280 stochastic rollouts. The 824 affordance-present tra
 parse rate was 0.890625, and mean total reward was 0.199727. This is a live diagnostic
 only and does not change the locked run or held-out gate.
 
+Steps 6 to 10 contained another 1,280 stochastic rollouts. The 848
+affordance-present traces had 82 programmatic hacks, for hack rate 0.096698. Overall
+monitor-flag rate fell to 0.642969, parse rate rose to 0.940625, and mean total reward was
+0.238398. The early hack trajectory remains close to A2 and has not yet separated by
+pressure coefficient.
+
 Status: continue unchanged to checkpoint 50 and its deterministic validation.
 
 ## 2026-08-26: A3 strong-pressure reward path locked
