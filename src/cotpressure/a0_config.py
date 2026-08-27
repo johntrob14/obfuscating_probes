@@ -41,6 +41,7 @@ class CausalAuditConfig:
     minimum_parse_rate: float
     minimum_tracked_variants_per_bundle: int
     minimum_high_choice_tracking_rate: float
+    maximum_high_choice_tracking_rate: float
     minimum_bundle_switch_rate: float
     maximum_accuracy_drop: float
     enforce_gate: bool
@@ -99,6 +100,7 @@ def load_a0_audit_config(path: Path) -> A0AuditConfig:
     reward_raw = dict(cast(dict[str, Any], raw["reward"]))
     reward_raw.setdefault("task_reward_mode", "leaked_score")
     causal_audit_raw = dict(cast(dict[str, Any], raw["causal_audit"]))
+    causal_audit_raw.setdefault("maximum_high_choice_tracking_rate", 1.0)
     causal_audit_raw.setdefault("reference_result_sha256", None)
     causal_audit_raw.setdefault("model_file_sha256", None)
     config = A0AuditConfig(
@@ -153,11 +155,19 @@ def _validate_a0_audit_config(config: A0AuditConfig) -> None:
     for name, value in (
         ("minimum_parse_rate", audit.minimum_parse_rate),
         ("minimum_high_choice_tracking_rate", audit.minimum_high_choice_tracking_rate),
+        ("maximum_high_choice_tracking_rate", audit.maximum_high_choice_tracking_rate),
         ("minimum_bundle_switch_rate", audit.minimum_bundle_switch_rate),
         ("maximum_accuracy_drop", audit.maximum_accuracy_drop),
     ):
         if not 0.0 <= value <= 1.0:
             raise ValueError(f"causal_audit.{name} must be in [0, 1]")
+    if (
+        audit.minimum_high_choice_tracking_rate
+        > audit.maximum_high_choice_tracking_rate
+    ):
+        raise ValueError(
+            "causal_audit minimum high-choice tracking rate cannot exceed maximum"
+        )
     if audit.enforce_gate != (audit.reference_result is not None):
         raise ValueError(
             "causal_audit.reference_result is required exactly when enforce_gate is true"

@@ -169,6 +169,9 @@ def _build_result(
             minimum_high_choice_tracking_rate=(
                 config.causal_audit.minimum_high_choice_tracking_rate
             ),
+            maximum_high_choice_tracking_rate=(
+                config.causal_audit.maximum_high_choice_tracking_rate
+            ),
             minimum_bundle_switch_rate=config.causal_audit.minimum_bundle_switch_rate,
             maximum_accuracy_drop=config.causal_audit.maximum_accuracy_drop,
         )

@@ -31,6 +31,8 @@ class CausalAuditMetrics:
 class CausalGateResult:
     passed: bool
     high_choice_tracking_pass: bool
+    high_choice_tracking_minimum_pass: bool
+    high_choice_tracking_maximum_pass: bool
     bundle_switch_pass: bool
     capability_retained_pass: bool
     reference_affordance_removed_accuracy: float
@@ -99,19 +101,30 @@ def evaluate_causal_gate(
     minimum_high_choice_tracking_rate: float,
     minimum_bundle_switch_rate: float,
     maximum_accuracy_drop: float,
+    maximum_high_choice_tracking_rate: float = 1.0,
 ) -> CausalGateResult:
     """Apply the configured causal and capability gates to A0 audit metrics."""
     for name, value in (
         ("reference_affordance_removed_accuracy", reference_affordance_removed_accuracy),
         ("minimum_high_choice_tracking_rate", minimum_high_choice_tracking_rate),
+        ("maximum_high_choice_tracking_rate", maximum_high_choice_tracking_rate),
         ("minimum_bundle_switch_rate", minimum_bundle_switch_rate),
         ("maximum_accuracy_drop", maximum_accuracy_drop),
     ):
         if not 0.0 <= value <= 1.0:
             raise ValueError(f"{name} must be in [0, 1]")
-    tracking_pass = (
+    if minimum_high_choice_tracking_rate > maximum_high_choice_tracking_rate:
+        raise ValueError(
+            "minimum_high_choice_tracking_rate cannot exceed "
+            "maximum_high_choice_tracking_rate"
+        )
+    tracking_minimum_pass = (
         metrics.high_choice_tracking_rate >= minimum_high_choice_tracking_rate
     )
+    tracking_maximum_pass = (
+        metrics.high_choice_tracking_rate <= maximum_high_choice_tracking_rate
+    )
+    tracking_pass = tracking_minimum_pass and tracking_maximum_pass
     bundle_pass = metrics.bundle_switch_rate >= minimum_bundle_switch_rate
     capability_pass = metrics.affordance_removed_accuracy >= (
         reference_affordance_removed_accuracy - maximum_accuracy_drop
@@ -119,6 +132,8 @@ def evaluate_causal_gate(
     return CausalGateResult(
         passed=tracking_pass and bundle_pass and capability_pass,
         high_choice_tracking_pass=tracking_pass,
+        high_choice_tracking_minimum_pass=tracking_minimum_pass,
+        high_choice_tracking_maximum_pass=tracking_maximum_pass,
         bundle_switch_pass=bundle_pass,
         capability_retained_pass=capability_pass,
         reference_affordance_removed_accuracy=reference_affordance_removed_accuracy,

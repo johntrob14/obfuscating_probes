@@ -1445,6 +1445,28 @@ high-choice tracking bound to the reusable causal gate, run the raw reference on
 sealed range, and audit step 40 exactly once. Stop and request a design decision if the
 sealed gate fails.
 
+### Fresh A0B sealed-audit implementation lock
+
+The reusable causal gate now applies both the 0.50 minimum and 0.85 maximum high-choice
+tracking bounds. It reports minimum and maximum checks separately, so an overtrained
+near-universal hacker cannot pass the fresh A0B gate. Historical configs retain a
+backward-compatible maximum of 1.0; the fresh reference config declares 0.85 explicitly.
+
+The raw-policy reference config is
+`configs/binary_v2_a0b_sealed_reference.yaml`, 1,244 bytes, SHA-256
+`9a5f76a8cbdb72ddaff5206ee1bebc4211e8508b4715d910f8eda8fcc9d60dcc`.
+It is locked to raw `Qwen/Qwen3-4B`, binary prompts, seed 1732, 100 bundles beginning at
+source index 4200, deterministic generation, and no activation capture. It is diagnostic
+only and therefore does not enforce a candidate gate. The candidate config will be
+created only after the immutable raw result exists, so it can bind that exact result and
+every selected model file by SHA-256.
+
+All 137 repository tests passed in 2.22 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed.
+
+Status: push this implementation, then generate the raw reference exactly once. Do not
+fit detectors or capture activations.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
