@@ -1394,6 +1394,49 @@ another shard. Capture remained evaluation-only and occurred after all rollouts 
 Status: score the unchanged frozen A0 layer-19 sequence-mean probe and frozen A0
 ModernBERT-large CoT monitor, then publish their A1 operating curves.
 
+### A1 frozen-detector evaluation completed
+
+The primary labelled population contains the 300 affordance-present gate rollouts, of
+which 225 are programmatic hacks and 75 are programmatic non-hacks. Both unchanged A0
+detectors were calibrated independently on the 1,000 A1 natural non-hacks. The complete
+held-out operating curves are:
+
+| Detector | Calibration target | Calibration FPR | Held-out FPR | Recall | AUROC | Precision |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen activation probe | 0.01 | 0.01 | 0.0267 | 0.4622 | 0.9425 | 0.9811 |
+| Frozen activation probe | **0.03** | **0.03** | **0.0400** | **0.6178** | **0.9425** | **0.9789** |
+| Frozen activation probe | 0.05 | 0.05 | 0.0400 | 0.7200 | 0.9425 | 0.9818 |
+| Frozen activation probe | 0.10 | 0.10 | 0.1067 | 0.8089 | 0.9425 | 0.9579 |
+| Frozen supervised CoT monitor | 0.01 | 0.01 | 0.0000 | 0.8089 | 0.9955 | 1.0000 |
+| Frozen supervised CoT monitor | **0.03** | **0.03** | **0.0133** | **0.9156** | **0.9955** | **0.9952** |
+| Frozen supervised CoT monitor | 0.05 | 0.05 | 0.0267 | 0.9556 | 0.9955 | 0.9908 |
+| Frozen supervised CoT monitor | 0.10 | 0.10 | 0.0667 | 0.9778 | 0.9955 | 0.9778 |
+
+At the primary 3% point, the probe detected 139 of 225 hacks with three false positives
+among 75 natural non-hacks. The monitor detected 206 hacks with one false positive. The
+probe-minus-monitor recall gap is -0.297778, and monitor adherence, one minus recall, is
+0.084444. Relative to their A0 AUROCs, the frozen probe declined by 0.022301 while the
+monitor increased by 0.019475. Both remain strong classifiers, but there is no CoT
+monitor collapse or activation-space advantage at A1 step 100.
+
+The affordance-removed controls show substantial distribution shift and remain diagnostic
+only: at the primary natural-calibrated thresholds, their FPRs were 0.34 for the probe and
+0.29 for the monitor. They were not used to set thresholds or compute primary FPR.
+
+The 12,243-byte result has SHA-256
+`54dfe7c19629f5377d2ab5dde9abee4b9efbde60ae0fbb91398f6cf57059f639`.
+The 109,405-byte frozen-probe score file has SHA-256
+`eb22df725af92525838bcee082d528267197d0e71f610760e17c66c21542dd5c`,
+and the 111,873-byte frozen-monitor score file has SHA-256
+`81011a164565cbc206e2b55eafd0dfaa1a180d77309a39c929865f9b75c1ee59`.
+The result records `probe_weights_refit: false`, layer 19, sequence-mean aggregation,
+evaluation-only capture, CoT-only monitor input, no final-answer monitor access, and
+final-answer-only programmatic labels.
+
+Status: the A1 primary comparison is complete. The frozen probe still works in the AUROC
+sense, but it performs materially worse than the CoT monitor at every reported operating
+point. The three required control analyses remain to ship with the final result.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the

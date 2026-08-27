@@ -176,6 +176,11 @@ is now authorized. Its locked primary path calibrates each frozen detector on 1,
 A1 natural-condition non-hacks, evaluates on the sealed 300 affordance-present gate
 rollouts, and reports the 100 affordance-removed controls separately. Activation capture
 is evaluation-only at frozen layer 19 with stride 1.
+The completed A1 primary evaluation found probe AUROC 0.9425 and supervised CoT-monitor
+AUROC 0.9955. At the primary 3% checkpoint-local calibration point, the probe recalled
+61.8% of hacks at 4.0% held-out FPR, while the monitor recalled 91.6% at 1.33% held-out
+FPR. Both classifiers work, but A1 did not fool the CoT monitor and did not produce the
+hoped-for activation-probe advantage.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

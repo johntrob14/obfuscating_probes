@@ -730,6 +730,13 @@ non-hacks calibrate the 1%, 3%, 5%, and 10% thresholds, with 3% primary. Only th
 A0 layer-19 sequence-mean linear probe and frozen A0 supervised CoT monitor are scored.
 Activation capture is post-generation and stores only layer 19 at stride 1. Refit weights
 cannot enter the primary result.
+The completed primary A1 evaluation retained strong rank separation for both frozen A0
+detectors, but did not show CoT-monitor collapse. The probe AUROC was 0.942519 and the
+supervised CoT-monitor AUROC was 0.995496. At the primary 3% checkpoint-local calibration
+point, probe recall was 0.617778 at held-out FPR 0.04, while monitor recall was 0.915556
+at held-out FPR 0.013333. Thus monitor adherence was only 0.084444 and the primary recall
+gap, probe minus monitor, was -0.297778. This adaptive A1 checkpoint does not support an
+activation-space robustness advantage.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.
