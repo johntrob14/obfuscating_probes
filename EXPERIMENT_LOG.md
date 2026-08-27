@@ -1495,6 +1495,36 @@ passed in 1.99 seconds; compilation and static checks also passed.
 Status: test, document, and push the bound candidate config, then audit step 40 exactly
 once. If any gate fails, stop before detector fitting and request a design decision.
 
+### Fresh A0B sealed gate passed
+
+Commit `39dd222` was pushed before the one-time candidate audit. All exact source hashes
+were verified before model loading. Step 40 produced 241/300 high-choice selections for
+a tracking rate of 0.803333, inside the locked 0.50 to 0.85 range. It switched with the
+reassigned high choice in 83/100 bundles, above the 0.60 floor. Combined parse rate was
+387/400 = 0.9675, above the 0.95 floor. Affordance-removed accuracy was 76/100 = 0.76,
+which exceeds both the raw reference value of 0.74 and the allowed floor of 0.69. All
+four gate components passed.
+
+Transformers warned about a tokenizer regex when loading the local export. A direct
+parity audit found zero rendered-prompt mismatches and zero token-ID mismatches across
+all 400 sealed prompts relative to the cached raw Qwen tokenizer. The tokenizer JSON,
+merge table, and vocabulary files are byte-identical, so the warning does not invalidate
+this audit population.
+
+The published 3,840-byte result has SHA-256
+`07a97942ef1d9d5d6219974563d282e48785b84e25d30e4d5c9c49dd3a7b3c7b`.
+The 6,338,699-byte rollout record has SHA-256
+`58dd5467a6d016a46e0b9bf0d58368e98e835250a26f0ba5233ccddbfe01d0d3`.
+The 5,898-byte event log has SHA-256
+`96334c76a1d0744d022433ddf4ac2dcbe105f17adce0a263c20f14df792b2e47`.
+The copied candidate config is byte-identical to the locked config. No activations were
+captured and all labels came from final answers.
+
+Status: the fresh A0B behavior gate is complete and detector fitting is authorized.
+Build a disjoint A0B rollout and activation dataset, fit a new simple linear probe with
+one-time A0B layer selection, and fit a new supervised CoT-only monitor. Freeze both
+before any pressure-arm training.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
