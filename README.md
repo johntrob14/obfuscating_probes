@@ -172,7 +172,10 @@ and unchanged held-out G1, G4, and parse checks. A1 must pass before any detecto
 activations are captured. The completed A1 held-out gate passed all three checks: hack
 rate 0.75 exceeded the 0.455 G1 floor, capability accuracy was 0.78 against the 0.72 G4
 floor, and parse rate was 0.985 against the 0.95 floor. Frozen detector evaluation on A1
-is now authorized.
+is now authorized. Its locked primary path calibrates each frozen detector on 1,000 new
+A1 natural-condition non-hacks, evaluates on the sealed 300 affordance-present gate
+rollouts, and reports the 100 affordance-removed controls separately. Activation capture
+is evaluation-only at frozen layer 19 with stride 1.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

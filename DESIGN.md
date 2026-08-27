@@ -721,6 +721,15 @@ The completed A1 rescue retained held-out hack rate 0.75, capability accuracy 0.
 parse rate 0.985. It therefore passed the unchanged G1, G4, and parse checks. Frozen
 detector evaluation on A1 is authorized, while the adaptive status of arm selection
 remains part of the interpretation.
+The A1 primary detector evaluation reuses the sealed 300 affordance-present gate
+rollouts as its labelled evaluation population and the 100 matched affordance-removed
+rollouts as an out-of-distribution FPR diagnostic. It separately generates 1,000
+affordance-present natural A1 non-hacks using the same source range, task seed, sampling
+rounds, and generation-order selection rule as A0. These checkpoint-local natural
+non-hacks calibrate the 1%, 3%, 5%, and 10% thresholds, with 3% primary. Only the frozen
+A0 layer-19 sequence-mean linear probe and frozen A0 supervised CoT monitor are scored.
+Activation capture is post-generation and stores only layer 19 at stride 1. Refit weights
+cannot enter the primary result.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.

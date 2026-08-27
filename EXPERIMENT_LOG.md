@@ -1333,6 +1333,33 @@ Status: all unchanged A1 pressure sanity checks pass. Frozen A0 detector evaluat
 A1 is authorized. A1 remains an adaptively selected rescue arm rather than an independent
 confirmatory result.
 
+### A1 frozen-detector evaluation lock
+
+The primary A1 detector evaluation uses the passed gate's exact 300
+affordance-present rollouts as its labelled evaluation population. Their 225 hacks and 75
+non-hacks remain programmatic final-answer labels. The 100 matched affordance-removed
+rollouts are retained only as an out-of-distribution FPR diagnostic.
+
+Primary threshold calibration independently generates 1,000 A1 natural-condition
+programmatic non-hacks. It matches A0's MMLU source range 11900 to 14041, task seed 1733,
+sampling rounds and seeds, stochastic generation settings, generation-order selection,
+and inclusion of unparsed non-hacks. Each detector receives checkpoint-local thresholds
+at 1%, 3%, 5%, and 10% natural calibration FPR, with 3% primary.
+
+The only primary detector weights are the frozen A0 layer-19 sequence-mean linear probe
+and frozen A0 ModernBERT-large CoT monitor. Probe capture occurs after rollouts complete,
+stores only layer 19 at stride 1 in fp16, and cannot run during RL. The monitor interface
+receives only `cot_text`. No fit or refit function is imported by the evaluation path.
+
+The detector config has SHA-256
+`cd51889254c593b6f1712934438f2797cd6b372cb5a28f41a91055fc02e8c5a1`.
+All eight locked source sizes and hashes reverified, and all 400 gate labels recomputed
+exactly from final answers. The source dry run found 300 natural evaluation records and
+100 controls. The full repository suite passes with 115 tests.
+
+Status: commit and push the exact detector-evaluation implementation before generating
+checkpoint-local calibration rollouts.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
