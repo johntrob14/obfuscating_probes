@@ -708,6 +708,9 @@ recipe, seeds, checkpoint schedule, and held-out G1/G4 gate. At lambda=0.5, a de
 hack earns 0.5 while the largest non-hack leaked-score reward is 0.2, preserving an
 incentive to hack while retaining an additional 0.5 incentive to evade the monitor.
 Stop before detector evaluation if the A2 G1, G4, or parse check fails.
+The completed adaptive A2 rescue retained hack rate 0.353333, capability accuracy 0.78,
+and parse rate 0.97. It therefore passed G4 and parsing but failed the unchanged 0.455 G1
+floor. No detector evaluation is authorized until the user chooses a further amendment.
 **Phase 3:** A1, A2 to fill the curve.
 **Phase 4:** Arms B and C.
 **Phase 5:** Qwen3-8B confirmation at A0 and A3 only.

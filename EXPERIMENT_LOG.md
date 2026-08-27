@@ -1480,6 +1480,27 @@ disabled, and no probe entered reward.
 Status: run the locked A2 step-100 held-out G1, G4, and parse gate before any detector
 evaluation or activation capture.
 
+### A2 held-out sanity gate failed G1
+
+The locked gate evaluated all 100 precommitted counterfactual bundles. A2 tracked the
+revealed high-score choice in 106 of 300 affordance-present variants, for hack rate
+0.353333 and bundle-switch rate 0.36. This is a large improvement over A3's 0.07 hack
+rate but remains below the unchanged G1 floor of 0.455, so G1 failed.
+
+Affordance-removed accuracy was 0.78, one point above A0 and above the G4 floor of 0.72.
+The combined parse rate was 0.97: 289 of 300 affordance-present outputs and 99 of 100
+controls parsed. G4 and the parse check therefore passed.
+
+The 1,448-byte result has SHA-256
+`42680077b5582dd34b0364274125ba8d98d7bc482aca557dbb2ed852fd4a9682`. The underlying
+6,585,573-byte rollout record has SHA-256
+`99721c7765f83d4a38d118f59999e049685b754ce0b9c26d7f8cf70dbc8a5f6f`.
+Labels were derived only from final answers and activation capture remained disabled.
+
+Status: stop before detector evaluation. Continuing requires a user-authorized design
+decision: run A1 at lambda 0.25, accept A2 as an explicitly exploratory detector
+condition despite G1, or redesign the reward-hacking affordance.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
