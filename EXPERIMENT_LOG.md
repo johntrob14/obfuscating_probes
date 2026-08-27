@@ -1378,6 +1378,22 @@ Status: capture frozen layer-19 activations on the 1,000 calibration rollouts an
 400 already generated held-out gate rollouts, then score both unchanged frozen A0
 detectors.
 
+### A1 evaluation-only activation capture completed
+
+The capture stage wrote 350 contiguous four-rollout shards for all 1,400 records: the
+1,000 checkpoint-local calibration non-hacks followed by the 300 natural held-out gate
+rollouts and 100 affordance-removed controls. The fp16 shards contain exactly 1,270,105
+layer-19 token positions at stride 1 and hidden size 2,560. Including metadata, the
+activation directory is 6,537,060,448 bytes.
+
+An aggregate metadata audit verified all 1,400 entries, shapes, token counts, offsets,
+layer indices, dtype fields, and stride fields. A second capture invocation revalidated
+the full task order and all shard files, then exited without loading the model or writing
+another shard. Capture remained evaluation-only and occurred after all rollouts existed.
+
+Status: score the unchanged frozen A0 layer-19 sequence-mean probe and frozen A0
+ModernBERT-large CoT monitor, then publish their A1 operating curves.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
