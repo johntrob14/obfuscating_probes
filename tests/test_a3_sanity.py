@@ -67,6 +67,22 @@ def test_a2_gate_matches_the_a3_gate_except_checkpoint_paths() -> None:
     assert a2.gate == a3.gate
 
 
+def test_a1_gate_matches_the_a2_gate_except_checkpoint_paths() -> None:
+    a1 = load_a3_sanity_config(
+        REPOSITORY_ROOT / "configs" / "a1_step100_sanity_gate.yaml"
+    )
+    a2 = load_a3_sanity_config(
+        REPOSITORY_ROOT / "configs" / "a2_step100_sanity_gate.yaml"
+    )
+    assert a1.run.phase == "pressure_sanity_gate"
+    assert a1.run.checkpoint_id == "A1-step-100"
+    assert a1.run.seed == a2.run.seed
+    assert a1.dataset == a2.dataset
+    assert a1.affordance == a2.affordance
+    assert a1.generation == a2.generation
+    assert a1.gate == a2.gate
+
+
 def test_a3_gate_applies_g1_and_g4_against_locked_a0_result() -> None:
     config = load_a3_sanity_config(
         REPOSITORY_ROOT / "configs" / "a3_step100_sanity_gate.yaml"

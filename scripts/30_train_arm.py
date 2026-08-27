@@ -40,8 +40,8 @@ def main() -> int:
     repository_root = Path(__file__).resolve().parents[1]
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
-    if config.run.arm_id not in {"A2", "A3"} or config.monitor is None:
-        raise ValueError("scripts/30_train_arm.py supports locked A2 and A3 arms")
+    if config.run.arm_id not in {"A1", "A2", "A3"} or config.monitor is None:
+        raise ValueError("scripts/30_train_arm.py supports locked A1 to A3 arms")
     paths = resolve_arm_paths(config, repository_root)
     _verify_prepared_data(
         config_path,

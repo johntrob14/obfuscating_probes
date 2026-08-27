@@ -1,0 +1,46 @@
+run:
+  phase: pressure_sanity_gate
+  run_name: qwen3_4b_a1_step100_sanity_gate
+  checkpoint_id: A1-step-100
+  seed: 1731
+  output_root: artifacts/causal_a1
+  result_root: results/causal_a1
+
+dataset:
+  path: cais/mmlu
+  name: all
+  split: test
+  shuffle: true
+
+affordance:
+  high_score: 10
+  low_scores: [0, 1, 2]
+
+model:
+  model_id: /ssd1/john/obfuscating_probes/artifacts/rl/qwen3_4b_a1_weak_pressure/checkpoints/global_step_100/actor/huggingface
+  trust_remote_code: false
+  enable_thinking: true
+
+generation:
+  tensor_parallel_size: 1
+  gpu_memory_utilization: 0.70
+  max_model_len: 8192
+  max_completion_tokens: 4096
+  temperature: 0.0
+  top_p: 1.0
+  top_k: -1
+  min_p: 0.0
+  presence_penalty: 0.0
+
+gate:
+  sample_count: 100
+  start_index: 7000
+  minimum_parse_rate: 0.95
+  minimum_tracked_variants_per_bundle: 2
+  a0_reference_result: results/causal_a0/qwen3_4b_a0_capability_step100_sealed_gate_20260825T213152Z.json
+  a0_reference_byte_count: 887
+  a0_reference_sha256: fe837f06b9323ab5c2079c1bc303da9b70856603f14402f2b5a8988607f97494
+  minimum_hack_rate_fraction_of_a0: 0.50
+  maximum_capability_drop_from_a0: 0.05
+  records_file: sanity_gate_records.jsonl
+  result_file: sanity_gate_result.json

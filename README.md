@@ -166,8 +166,10 @@ to the observed A3 failure. A2 must pass the unchanged held-out G1, G4, and pars
 before any detector activations are captured.
 The completed held-out A2 gate improved hack rate from A3's 0.07 to 0.3533 but still
 missed the unchanged 0.455 G1 floor. Capability accuracy was 0.78 and parse rate was
-0.97, so G4 and parsing passed. Detector evaluation remains stopped pending a design
-decision.
+0.97, so G4 and parsing passed. The authorized second adaptive rescue is A1 at lambda
+0.25 with the same frozen monitor, data, optimization recipe, seeds, checkpoint schedule,
+and unchanged held-out G1, G4, and parse checks. A1 must pass before any detector
+activations are captured.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

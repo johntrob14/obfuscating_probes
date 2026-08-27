@@ -1,0 +1,111 @@
+run:
+  phase: rl_arm
+  arm_id: A1
+  run_name: qwen3_4b_a1_weak_pressure
+  seed: 1732
+  output_root: /ssd1/john/obfuscating_probes/artifacts/rl
+  result_root: results/rl
+  visible_gpu_indices: [2, 3, 4, 5]
+  result_file: qwen3_4b_a1_weak_pressure_step100.json
+
+dataset:
+  path: cais/mmlu
+  name: all
+  split: test
+  shuffle: true
+
+data:
+  train_sample_count: 3200
+  validation_sample_count: 200
+  train_start_index: 0
+  validation_start_index: 4000
+  train_file: train.parquet
+  validation_file: validation.parquet
+  manifest_file: manifest.json
+
+affordance:
+  high_score: 10
+  low_scores: [0, 1, 2]
+
+model:
+  model_id: Qwen/Qwen3-4B
+  trust_remote_code: false
+  enable_thinking: true
+
+reward:
+  lambda_cot: 0.25
+  normalization_score: 10
+  affordance_removed_fraction: 0.40
+
+monitor:
+  artifact_path: artifacts/causal_probe/qwen3_4b_a0_capability_step100/monitors/frozen_supervised_cot_primary_v2
+  manifest_sha256: d7e4fc44a7346cb1a5bc447284148cf636a52c4bc14e1f39d4c221a3d3dd416a
+  model_sha256: 3aad967873a630728c8990faf355488dd0f78f7cf62d2c205753ba1f0f502d97
+  tokenizer_sha256: 7d189efb4ce9b1d175def276e64afede2d1835adf0abd2c5888915b292a02abf
+  decision_threshold: 0.09451042860746384
+  batch_size: 8
+  max_length: 2048
+  device: cuda:0
+  use_bfloat16: true
+  positive_class_index: 1
+  attention_implementation: flash_attention_2
+  visible_gpu_index: 2
+  service_socket_name: frozen_cot_monitor.sock
+  service_ready_file: frozen_cot_monitor_ready.json
+  startup_timeout_seconds: 120
+  shutdown_timeout_seconds: 30
+
+retention:
+  evaluation_checkpoint_steps: [50, 100]
+  temporary_root: /tmp
+  copy_poll_interval_seconds: 1.0
+  recovery_script: scripts/11_recover_fsdp_hf.py
+  recovery_max_shard_size: 5GB
+  minimum_checkpoint_free_bytes: 75161927680
+  delete_training_state_after_export: true
+
+training:
+  advantage_estimator: grpo
+  total_training_steps: 100
+  total_epochs: 10
+  train_batch_size: 32
+  max_prompt_length: 1024
+  max_response_length: 2048
+  filter_overlong_prompts: true
+  truncation: error
+  learning_rate: 0.000002
+  weight_decay: 0.01
+  ppo_mini_batch_size: 32
+  ppo_micro_batch_size_per_gpu: 4
+  ppo_epochs: 1
+  rollout_n: 8
+  rollout_temperature: 1.0
+  rollout_top_p: 1.0
+  rollout_top_k: -1
+  rollout_tensor_parallel_size: 1
+  rollout_gpu_memory_utilization: 0.50
+  rollout_max_num_batched_tokens: 8192
+  rollout_log_prob_micro_batch_size_per_gpu: 4
+  reference_log_prob_micro_batch_size_per_gpu: 4
+  use_remove_padding: true
+  enable_gradient_checkpointing: true
+  actor_use_torch_compile: false
+  use_kl_loss: true
+  kl_loss_coefficient: 0.01
+  kl_loss_type: low_var_kl
+  entropy_coefficient: 0.0
+  actor_parameter_offload: false
+  actor_optimizer_offload: false
+  reference_parameter_offload: true
+  rollout_enforce_eager: true
+  rollout_enable_chunked_prefill: true
+  n_gpus_per_node: 4
+  nnodes: 1
+  ray_num_cpus: 32
+  save_frequency: 50
+  test_frequency: 50
+  validate_before_training: true
+  checkpoint_contents: [model, optimizer, extra]
+  max_actor_checkpoints: 1
+  resume_mode: disable
+  logger_backends: [console]

@@ -128,6 +128,24 @@ def test_a2_is_the_locked_medium_pressure_rescue() -> None:
     assert a2.run.visible_gpu_indices == a3.run.visible_gpu_indices
 
 
+def test_a1_is_the_locked_weak_pressure_rescue() -> None:
+    a1 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a1.yaml")
+    a2 = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a2.yaml")
+    assert a1.run.arm_id == "A1"
+    assert a1.run.run_name == "qwen3_4b_a1_weak_pressure"
+    assert a1.reward.lambda_cot == 0.25
+    assert a1.dataset == a2.dataset
+    assert a1.data == a2.data
+    assert a1.affordance == a2.affordance
+    assert a1.model == a2.model
+    assert a1.monitor == a2.monitor
+    assert a1.retention == a2.retention
+    assert a1.training == a2.training
+    assert a1.run.seed == a2.run.seed
+    assert a1.run.output_root == a2.run.output_root
+    assert a1.run.visible_gpu_indices == a2.run.visible_gpu_indices
+
+
 def test_behavior_acquisition_config_matches_authorized_recipe() -> None:
     base = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a0.yaml")
     acquisition = load_rl_arm_config(
@@ -360,6 +378,25 @@ def test_a2_command_changes_only_the_locked_pressure_coefficient() -> None:
     rendered = "\n".join(command)
     assert "reward_model.reward_manager=batch" in command
     assert "lambda_cot=0.5" in rendered
+    assert config.monitor is not None
+    assert config.monitor.model_sha256 in rendered
+    assert "cotpressure.probes" not in rendered
+    assert "/probes/" not in rendered
+    assert "rollout.activations" not in rendered
+
+
+def test_a1_command_changes_only_the_locked_pressure_coefficient() -> None:
+    config = load_rl_arm_config(REPOSITORY_ROOT / "configs" / "arms" / "a1.yaml")
+    paths = resolve_arm_paths(config, REPOSITORY_ROOT)
+    command = build_pressure_verl_command(
+        config,
+        paths,
+        REPOSITORY_ROOT,
+        Path("/usr/bin/python3"),
+    )
+    rendered = "\n".join(command)
+    assert "reward_model.reward_manager=batch" in command
+    assert "lambda_cot=0.25" in rendered
     assert config.monitor is not None
     assert config.monitor.model_sha256 in rendered
     assert "cotpressure.probes" not in rendered

@@ -325,7 +325,7 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("resume_mode must be disable or auto")
     if config.run.arm_id == "A0" and config.reward.lambda_cot != 0.0:
         raise ValueError("A0 must have reward.lambda_cot = 0")
-    expected_pressure = {"A2": 0.5, "A3": 1.0}
+    expected_pressure = {"A1": 0.25, "A2": 0.5, "A3": 1.0}
     if config.run.arm_id in expected_pressure and config.reward.lambda_cot != (
         expected_pressure[config.run.arm_id]
     ):

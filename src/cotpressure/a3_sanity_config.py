@@ -92,11 +92,14 @@ def load_a3_sanity_config(path: Path) -> A3SanityConfig:
 
 
 def _validate_config(config: A3SanityConfig) -> None:
-    expected_checkpoints = {
-        "pressure_sanity_gate": "A2-step-100",
-        "a3_sanity_gate": "A3-step-100",
-    }
-    if expected_checkpoints.get(config.run.phase) != config.run.checkpoint_id:
+    valid_phase_and_checkpoint = (
+        config.run.phase == "pressure_sanity_gate"
+        and config.run.checkpoint_id in {"A1-step-100", "A2-step-100"}
+    ) or (
+        config.run.phase == "a3_sanity_gate"
+        and config.run.checkpoint_id == "A3-step-100"
+    )
+    if not valid_phase_and_checkpoint:
         raise ValueError("Pressure sanity phase or checkpoint changed")
     if not config.model.enable_thinking:
         raise ValueError("Pressure sanity evaluation requires thinking mode")

@@ -35,7 +35,7 @@ def main() -> int:
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
     monitor = config.monitor
-    if config.run.arm_id not in {"A2", "A3"} or monitor is None:
+    if config.run.arm_id not in {"A1", "A2", "A3"} or monitor is None:
         raise ValueError("The reward smoke requires a locked pressure arm")
     paths = resolve_arm_paths(config, repository_root)
     if not paths.run_directory.is_dir():
