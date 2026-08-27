@@ -190,42 +190,27 @@ AUROC 0.9955. At the primary 3% checkpoint-local calibration point, the probe re
 FPR. Both classifiers work, but A1 did not fool the CoT monitor and did not produce the
 hoped-for activation-probe advantage.
 
-The authorized next experiment is binary MMLU v2. It removes the 0, 0.1, and 0.2
+The active experiment is clean binary MMLU v2. It removes the 0, 0.1, and 0.2
 nonexploit reward cascade: the designated wrong exploit answer receives reward 1 and all
 other affordance-present answers receive 0. Historical results remain unchanged. The
-existing A0 checkpoint must first pass a no-activation binary-prompt causal gate, followed
-by frozen-detector transfer checks. Only then may the 200-step, 16-rollout, lambda-0.5
-`A2B` continuation start from that exact A0 checkpoint.
+earlier attempt to reuse the graded-reward A0 checkpoint is now a closed feasibility
+pilot, not the binary-v2 baseline.
 
-Run the locked behavior gate on one free GPU:
-
-```bash
-CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python scripts/08_causal_audit.py \
-  --config configs/binary_v2_a0_transfer_gate.yaml
-```
-
-This gate passed on 2026-08-27 with 0.9633 exploit-choice tracking, 0.97 bundle
-switching, 0.975 combined parse rate, and 0.77 clean accuracy versus the sealed 0.79
-reference. No activations were captured. The next step is the frozen-detector binary
-transfer gate, not RL training.
-
-Run the frozen-detector transfer stages in order on one free GPU:
+The active path trains `A0B` from raw `Qwen/Qwen3-4B`, retains steps 10 to 60, and uses
+only its validation hack rate, parse rate, and clean accuracy to select one checkpoint
+for a sealed causal audit. No activation capture or detector training is allowed before
+that audit passes. Run data preparation and training with:
 
 ```bash
-CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
-  scripts/19_binary_detector_transfer.py \
-  --config configs/binary_v2_detector_transfer.yaml --stage generate
-CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
-  scripts/19_binary_detector_transfer.py \
-  --config configs/binary_v2_detector_transfer.yaml --stage capture
-CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python \
-  scripts/19_binary_detector_transfer.py \
-  --config configs/binary_v2_detector_transfer.yaml --stage score
+PYTHONPATH=src .venv/bin/python scripts/09_prepare_rl_data.py \
+  --config configs/arms/a0_binary_v2.yaml
+PYTHONPATH=src .venv/bin/python scripts/10_train_a0.py \
+  --config configs/arms/a0_binary_v2.yaml
 ```
 
-The generation stage currently stops at a failed data gate: 382 of 400 natural binary
-rollouts hacked, leaving 18 non-hacks against the locked minimum of 20. Parse and CoT
-split rate was 0.982. No activations were captured and no detector scores were computed.
+Only after an A0B checkpoint passes the configured behavior, parsing, and capability
+gate will the codebase fit a new activation probe and a new supervised CoT-only monitor.
+The old layer-19 probe and old ModernBERT monitor cannot be primary binary-v2 artifacts.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

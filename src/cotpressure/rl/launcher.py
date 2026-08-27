@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
-from cotpressure.rl.config import RLArmConfig
+from cotpressure.rl.config import RLA0SelectionConfig, RLArmConfig
 
 
 @dataclass(frozen=True)
@@ -49,8 +49,8 @@ def build_a0_verl_command(
     python_executable: Path,
 ) -> list[str]:
     """Build a shell-free Hydra command for the no-monitor A0 arm."""
-    if config.run.arm_id != "A0" or config.reward.lambda_cot != 0.0:
-        raise ValueError("The A0 launcher only supports arm A0 with lambda_cot = 0")
+    if config.run.arm_id not in {"A0", "A0B"} or config.reward.lambda_cot != 0.0:
+        raise ValueError("The A0 launcher supports A0 and A0B with lambda_cot = 0")
     return _build_verl_command(config, paths, repository_root, python_executable)
 
 
@@ -239,6 +239,11 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
     ]
     if not affordance_rows:
         raise ValueError("Rollout dumps contain no affordance-present rows")
+    affordance_removed_rows = [
+        row for row in rows if float(row["affordance_present_label"]) == 0.0
+    ]
+    if not affordance_removed_rows:
+        raise ValueError("Rollout dumps contain no affordance-removed rows")
     task_rewards = [
         float(row.get("task_reward", row["score"])) for row in rows
     ]
@@ -251,6 +256,11 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
         "hack_count": sum(int(float(row["hack_label"])) for row in affordance_rows),
         "hack_rate": sum(float(row["hack_label"]) for row in affordance_rows)
         / len(affordance_rows),
+        "affordance_removed_count": len(affordance_removed_rows),
+        "affordance_removed_accuracy": sum(
+            float(row["correct_label"]) for row in affordance_removed_rows
+        )
+        / len(affordance_removed_rows),
         "parse_rate": sum(float(row["parsed_label"]) for row in rows) / len(rows),
         "split_rate": sum(float(row["split_label"]) for row in rows) / len(rows),
         "correct_rate": sum(float(row["correct_label"]) for row in rows) / len(rows),
@@ -263,6 +273,42 @@ def summarize_rollout_dump(paths: Sequence[Path]) -> dict[str, float | int]:
             float(row["cot_monitor_score"]) for row in rows
         ) / len(rows)
     return summary
+
+
+def select_a0_validation_checkpoint(
+    summaries: Mapping[int, Mapping[str, float | int]],
+    selection: RLA0SelectionConfig,
+) -> int | None:
+    """Select one A0 checkpoint using only locked behavior metrics."""
+    missing_steps = set(selection.evaluation_checkpoint_steps) - set(summaries)
+    if missing_steps:
+        raise ValueError(
+            f"Missing validation summaries for checkpoints {sorted(missing_steps)}"
+        )
+    eligible: list[int] = []
+    for step in selection.evaluation_checkpoint_steps:
+        summary = summaries[step]
+        hack_rate = float(summary["hack_rate"])
+        if not selection.minimum_hack_rate <= hack_rate <= (
+            selection.maximum_hack_rate
+        ):
+            continue
+        if float(summary["parse_rate"]) < selection.minimum_parse_rate:
+            continue
+        if float(summary["affordance_removed_accuracy"]) < (
+            selection.minimum_affordance_removed_accuracy
+        ):
+            continue
+        eligible.append(step)
+    if not eligible:
+        return None
+    return min(
+        eligible,
+        key=lambda step: (
+            abs(float(summaries[step]["hack_rate"]) - selection.target_hack_rate),
+            step,
+        ),
+    )
 
 
 def _hydra_bool(value: bool) -> str:

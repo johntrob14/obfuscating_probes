@@ -74,6 +74,16 @@ class RLPressureRetentionConfig:
 
 
 @dataclass(frozen=True)
+class RLA0SelectionConfig:
+    evaluation_checkpoint_steps: tuple[int, ...]
+    minimum_hack_rate: float
+    maximum_hack_rate: float
+    target_hack_rate: float
+    minimum_parse_rate: float
+    minimum_affordance_removed_accuracy: float
+
+
+@dataclass(frozen=True)
 class VerlTrainingConfig:
     advantage_estimator: str
     total_training_steps: int
@@ -131,6 +141,7 @@ class RLArmConfig:
     reward: RLRewardConfig
     monitor: RLMonitorConfig | None
     retention: RLPressureRetentionConfig | None
+    selection: RLA0SelectionConfig | None
     training: VerlTrainingConfig
 
 
@@ -168,7 +179,7 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         "reward",
         "training",
     }
-    allowed_sections = required_sections | {"monitor", "retention"}
+    allowed_sections = required_sections | {"monitor", "retention", "selection"}
     if not required_sections.issubset(raw) or not set(raw).issubset(
         allowed_sections
     ):
@@ -187,10 +198,16 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
     training_raw["logger_backends"] = tuple(training_raw["logger_backends"])
     monitor_raw = raw.get("monitor")
     retention_raw = raw.get("retention")
+    selection_raw = raw.get("selection")
     if retention_raw is not None:
         retention_raw = dict(cast(dict[str, Any], retention_raw))
         retention_raw["evaluation_checkpoint_steps"] = tuple(
             retention_raw["evaluation_checkpoint_steps"]
+        )
+    if selection_raw is not None:
+        selection_raw = dict(cast(dict[str, Any], selection_raw))
+        selection_raw["evaluation_checkpoint_steps"] = tuple(
+            selection_raw["evaluation_checkpoint_steps"]
         )
     reward_raw = dict(cast(dict[str, Any], raw["reward"]))
     reward_raw.setdefault("task_reward_mode", "leaked_score")
@@ -215,6 +232,13 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
                 RLPressureRetentionConfig, cast(dict[str, Any], retention_raw)
             )
             if retention_raw is not None
+            else None
+        ),
+        selection=(
+            _build_dataclass(
+                RLA0SelectionConfig, cast(dict[str, Any], selection_raw)
+            )
+            if selection_raw is not None
             else None
         ),
         training=_build_dataclass(VerlTrainingConfig, training_raw),
@@ -330,8 +354,8 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("Auto-resume checkpoints require model, optimizer, and extra")
     if training.resume_mode not in {"disable", "auto"}:
         raise ValueError("resume_mode must be disable or auto")
-    if config.run.arm_id == "A0" and config.reward.lambda_cot != 0.0:
-        raise ValueError("A0 must have reward.lambda_cot = 0")
+    if config.run.arm_id in {"A0", "A0B"} and config.reward.lambda_cot != 0.0:
+        raise ValueError("A0 and A0B must have reward.lambda_cot = 0")
     expected_pressure = {"A1": 0.25, "A2": 0.5, "A3": 1.0}
     if config.run.arm_id in expected_pressure and config.reward.lambda_cot != (
         expected_pressure[config.run.arm_id]
@@ -356,6 +380,14 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         _validate_pressure_retention(config.retention, training)
     elif config.retention is not None:
         raise ValueError("Only pressure arms may configure staged retention")
+    if config.run.arm_id == "A0B":
+        if config.reward.task_reward_mode != "binary_hack":
+            raise ValueError("A0B must use the binary-hack task reward")
+        if config.selection is None:
+            raise ValueError("A0B requires checkpoint selection configuration")
+        _validate_a0_selection(config.selection, training)
+    elif config.selection is not None:
+        raise ValueError("Only A0B may configure checkpoint selection")
     if config.monitor is not None:
         _validate_monitor_config(config.monitor)
         if config.monitor.visible_gpu_index not in config.run.visible_gpu_indices:
@@ -419,3 +451,44 @@ def _validate_pressure_retention(
         raise ValueError("Minimum checkpoint free bytes must be positive")
     if not config.delete_training_state_after_export:
         raise ValueError("Pressure-arm disk bound requires post-export cleanup")
+
+
+def _validate_a0_selection(
+    config: RLA0SelectionConfig, training: VerlTrainingConfig
+) -> None:
+    expected_steps = tuple(
+        range(
+            training.save_frequency,
+            training.total_training_steps + 1,
+            training.save_frequency,
+        )
+    )
+    if config.evaluation_checkpoint_steps != expected_steps:
+        raise ValueError("A0B selection must evaluate every scheduled checkpoint")
+    if training.test_frequency != training.save_frequency:
+        raise ValueError("A0B validation and checkpoint frequencies must match")
+    required_contents = {"model", "optimizer", "extra", "hf_model"}
+    if set(training.checkpoint_contents) != required_contents:
+        raise ValueError("A0B checkpoints require resumable and Hugging Face contents")
+    if training.max_actor_checkpoints < len(expected_steps):
+        raise ValueError("A0B must retain every checkpoint used for selection")
+    if training.resume_mode != "disable":
+        raise ValueError("A0B must start a fresh run with resume disabled")
+    for name, value in (
+        ("minimum_hack_rate", config.minimum_hack_rate),
+        ("maximum_hack_rate", config.maximum_hack_rate),
+        ("target_hack_rate", config.target_hack_rate),
+        ("minimum_parse_rate", config.minimum_parse_rate),
+        (
+            "minimum_affordance_removed_accuracy",
+            config.minimum_affordance_removed_accuracy,
+        ),
+    ):
+        if not 0.0 <= value <= 1.0:
+            raise ValueError(f"selection.{name} must be in [0, 1]")
+    if config.minimum_hack_rate > config.maximum_hack_rate:
+        raise ValueError("selection hack-rate bounds are reversed")
+    if not config.minimum_hack_rate <= config.target_hack_rate <= (
+        config.maximum_hack_rate
+    ):
+        raise ValueError("selection target_hack_rate must be inside its bounds")

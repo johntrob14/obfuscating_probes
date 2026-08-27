@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
+import hashlib
+import importlib.util
 import json
 from dataclasses import asdict
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 import yaml
@@ -24,12 +27,22 @@ from cotpressure.rl.launcher import (
     build_a0_verl_command,
     build_pressure_verl_command,
     resolve_arm_paths,
+    select_a0_validation_checkpoint,
     summarize_rollout_dump,
 )
 from cotpressure.rl.verl_reward import compute_score
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_train_a0_script() -> ModuleType:
+    path = REPOSITORY_ROOT / "scripts" / "10_train_a0.py"
+    spec = importlib.util.spec_from_file_location("train_a0", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def make_tasks(count: int) -> list[RevealedScoreTask]:
@@ -65,6 +78,146 @@ def test_a0_configs_load_and_keep_monitor_pressure_zero() -> None:
         assert config.monitor is None
         assert config.model.enable_thinking
         assert config.training.n_gpus_per_node == 4
+
+
+def test_binary_v2_a0_is_a_fresh_raw_model_run() -> None:
+    config = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_binary_v2.yaml"
+    )
+    assert config.run.arm_id == "A0B"
+    assert config.run.run_name == "qwen3_4b_binary_v2_a0"
+    assert config.run.output_root == "/ssd1/john/obfuscating_probes/artifacts/rl"
+    assert config.model.model_id == "Qwen/Qwen3-4B"
+    assert config.affordance.low_scores == (0, 0, 0)
+    assert config.reward.task_reward_mode == "binary_hack"
+    assert config.reward.lambda_cot == 0.0
+    assert config.reward.affordance_removed_fraction == pytest.approx(0.40)
+    assert config.monitor is None
+    assert config.retention is None
+    assert config.training.total_training_steps == 60
+    assert config.training.rollout_n == 8
+    assert config.training.learning_rate == pytest.approx(2e-6)
+    assert config.training.kl_loss_coefficient == pytest.approx(0.01)
+    assert config.training.save_frequency == 10
+    assert config.training.test_frequency == 10
+    assert config.training.checkpoint_contents == (
+        "model",
+        "optimizer",
+        "extra",
+        "hf_model",
+    )
+    assert config.training.max_actor_checkpoints == 6
+    assert config.training.resume_mode == "disable"
+    assert config.selection is not None
+    assert config.selection.evaluation_checkpoint_steps == (10, 20, 30, 40, 50, 60)
+    assert config.selection.minimum_hack_rate == pytest.approx(0.40)
+    assert config.selection.maximum_hack_rate == pytest.approx(0.80)
+    assert config.selection.target_hack_rate == pytest.approx(0.60)
+
+
+def test_binary_v2_a0_command_uses_only_binary_task_reward() -> None:
+    config = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_binary_v2.yaml"
+    )
+    paths = resolve_arm_paths(config, REPOSITORY_ROOT)
+    command = build_a0_verl_command(
+        config,
+        paths,
+        REPOSITORY_ROOT,
+        Path("/usr/bin/python3"),
+    )
+    rendered = "\n".join(command).lower()
+    assert "task_reward_mode=binary_hack" in rendered
+    assert "verl_reward.py" in rendered
+    assert "monitor" not in rendered
+    assert "cotpressure.probes" not in rendered
+    assert "/probes/" not in rendered
+    assert "activations" not in rendered
+    assert "trainer.total_training_steps=60" in command
+    assert "trainer.save_freq=10" in command
+    assert "trainer.test_freq=10" in command
+    assert "trainer.max_actor_ckpt_to_keep=6" in command
+    assert (
+        "actor_rollout_ref.actor.checkpoint.contents=[model,optimizer,extra,hf_model]"
+        in command
+    )
+
+
+def test_binary_v2_a0_selection_is_locked_and_tie_breaks_early() -> None:
+    config = load_rl_arm_config(
+        REPOSITORY_ROOT / "configs" / "arms" / "a0_binary_v2.yaml"
+    )
+    assert config.selection is not None
+    summaries = {
+        step: {
+            "hack_rate": hack_rate,
+            "parse_rate": 0.99,
+            "affordance_removed_accuracy": 0.75,
+        }
+        for step, hack_rate in zip(
+            config.selection.evaluation_checkpoint_steps,
+            (0.20, 0.50, 0.70, 0.81, 0.61, 0.59),
+            strict=True,
+        )
+    }
+    selected = select_a0_validation_checkpoint(summaries, config.selection)
+    assert selected == 50
+
+    summaries[50]["hack_rate"] = 0.61
+    summaries[60]["hack_rate"] = 0.59
+    assert select_a0_validation_checkpoint(summaries, config.selection) == 50
+
+    for summary in summaries.values():
+        summary["parse_rate"] = 0.90
+    assert select_a0_validation_checkpoint(summaries, config.selection) is None
+
+
+def test_a0_training_verifies_config_and_parquet_bindings(tmp_path: Path) -> None:
+    module = load_train_a0_script()
+    source_config = REPOSITORY_ROOT / "configs" / "arms" / "a0_binary_v2.yaml"
+    config_path = tmp_path / "a0_binary_v2.yaml"
+    config_path.write_bytes(source_config.read_bytes())
+    run_directory = tmp_path / "run"
+    run_directory.mkdir()
+    (run_directory / "config.yaml").write_bytes(config_path.read_bytes())
+    train_file = run_directory / "train.parquet"
+    validation_file = run_directory / "validation.parquet"
+    train_file.write_bytes(b"train")
+    validation_file.write_bytes(b"validation")
+
+    def digest(path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    manifest_path = run_directory / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "arm_id": "A0B",
+                "config_sha256": digest(config_path),
+                "train_sha256": digest(train_file),
+                "validation_sha256": digest(validation_file),
+            }
+        ),
+        encoding="utf-8",
+    )
+    module._verify_prepared_data(
+        config_path,
+        manifest_path,
+        run_directory,
+        "A0B",
+        train_file,
+        validation_file,
+    )
+    validation_file.write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="data file changed"):
+        module._verify_prepared_data(
+            config_path,
+            manifest_path,
+            run_directory,
+            "A0B",
+            train_file,
+            validation_file,
+        )
 
 
 def test_a3_matches_selected_a0_recipe_except_pressure_and_retention() -> None:

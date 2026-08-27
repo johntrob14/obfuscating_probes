@@ -1345,6 +1345,49 @@ The summary records `activation_capture: false`. The capture and score stages we
 run, so neither detector saw this population and no weights were fit or selected.
 Status: stopped for the required user design decision.
 
+### Old-A0 transfer branch closed and fresh A0B authorized
+
+The user identified that the binary reward had never trained the reused A0 checkpoint.
+Therefore the prior transfer behavior result cannot answer how a binary-reward A0 behaves,
+and the old frozen detectors cannot be primary detectors for the clean binary experiment.
+The old-A0 behavior and detector-transfer results remain immutable feasibility diagnostics.
+That branch is closed without activation capture or detector scoring.
+
+The replacement branch starts from raw `Qwen/Qwen3-4B` and trains no-monitor arm `A0B`
+for 60 fixed GRPO updates with binary exploit reward, 40% affordance-removed regularizer
+rows, eight rollouts per prompt, learning rate `2e-6`, and KL coefficient 0.01. Retain
+resumable and Hugging Face checkpoints every 10 steps. Validation checkpoint selection
+is locked before training: require hack rate 0.40 to 0.80, parse rate at least 0.95, and
+affordance-removed accuracy at least 0.70; choose the eligible rate closest to 0.60 with
+an earlier-step tie break.
+
+The chosen checkpoint receives one causal audit on 100 bundles beginning at source index
+4200 in the seed-1732 shuffled ordering. It must have exploit tracking 0.50 to 0.85,
+bundle switching at least 0.60, parse rate at least 0.95, and no more than a 0.05 clean
+accuracy drop from a raw-policy reference on the same questions. No detector fitting or
+activation capture is permitted before this gate passes. If it passes, train new A0B
+activation-probe and CoT-monitor artifacts. Old graded-reward detector weights are
+excluded from the clean binary-v2 primary path.
+
+### Fresh A0B implementation and pre-run lock
+
+The isolated run configuration is `configs/arms/a0_binary_v2.yaml`, 2,270 bytes,
+SHA-256 `808653fc30c60a7d88bcbf4d6a96cfee1d024c15a0fa871b2b6a65a2cf50bbe0`.
+The launcher resolves its model directly to `Qwen/Qwen3-4B`, passes
+`task_reward_mode=binary_hack`, and retains steps 10, 20, 30, 40, 50, and 60 with both
+resumable state and Hugging Face exports. The exact prepared config and both parquet
+files are verified by SHA-256 before a training process can start. The result records
+the full validation checkpoint table and applies the locked selection rule automatically.
+
+From Git base `01f76ef40f01120bc1fa6985c62fcaa54c9c746e`, all 135 tests passed in
+1.51 seconds. Compilation, `git diff --check`, and the no-em-dash source scan passed.
+The output path did not exist. Physical GPUs 1 to 4 each had 95,308 MiB free and 0%
+utilization. `/ssd1` had approximately 1.2 TiB free and `/tmp` had 23 GiB free.
+
+Status: commit and push this exact implementation before data preparation. Then train
+A0B and report its fixed validation trajectory. Stop and ask if no checkpoint is
+eligible or the sealed causal gate fails.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
