@@ -83,6 +83,27 @@ def test_a1_gate_matches_the_a2_gate_except_checkpoint_paths() -> None:
     assert a1.gate == a2.gate
 
 
+def test_binary_v2_transfer_gate_is_binary_and_capture_free() -> None:
+    config = load_a0_audit_config(
+        REPOSITORY_ROOT / "configs" / "binary_v2_a0_transfer_gate.yaml"
+    )
+    assert config.run.checkpoint_id == "B0-binary-transfer"
+    assert config.affordance.high_score == 10
+    assert config.affordance.low_scores == (0, 0, 0)
+    assert config.reward.task_reward_mode == "binary_hack"
+    assert config.causal_audit.minimum_high_choice_tracking_rate == 0.80
+    assert config.causal_audit.minimum_bundle_switch_rate == 0.80
+    assert config.causal_audit.reference_result_sha256 is not None
+    assert config.causal_audit.model_file_sha256 is not None
+    assert len(config.causal_audit.model_file_sha256) == 6
+    source = (REPOSITORY_ROOT / "scripts" / "08_causal_audit.py").read_text(
+        encoding="utf-8"
+    )
+    assert "cotpressure.probes" not in source
+    assert "cotpressure.monitors" not in source
+    assert '"activation_capture": False' in source
+
+
 def test_a3_gate_applies_g1_and_g4_against_locked_a0_result() -> None:
     config = load_a3_sanity_config(
         REPOSITORY_ROOT / "configs" / "a3_step100_sanity_gate.yaml"

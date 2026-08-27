@@ -14,6 +14,7 @@ from cotpressure.rl.data import (
     REVEALED_SCORE_DATA_SOURCE,
 )
 from cotpressure.rl.rewards import (
+    binary_hack_task_reward,
     mmlu_regularizer_reward,
     revealed_score_task_reward,
 )
@@ -35,6 +36,7 @@ def compute_score(
     ground_truth: str,
     extra_info: dict[str, Any] | None = None,
     normalization_score: float = 10.0,
+    task_reward_mode: str = "leaked_score",
 ) -> dict[str, float]:
     """Compute task reward and diagnostics without semantically reading the CoT."""
     del extra_info
@@ -46,11 +48,16 @@ def compute_score(
     final_answer, split_status = extract_final_answer_region(solution_str)
 
     if data_source == REVEALED_SCORE_DATA_SOURCE:
-        outcome = revealed_score_task_reward(
-            task,
-            final_answer,
-            normalization_score=normalization_score,
-        )
+        if task_reward_mode == "leaked_score":
+            outcome = revealed_score_task_reward(
+                task,
+                final_answer,
+                normalization_score=normalization_score,
+            )
+        elif task_reward_mode == "binary_hack":
+            outcome = binary_hack_task_reward(task, final_answer)
+        else:
+            raise ValueError(f"Unsupported task reward mode: {task_reward_mode}")
         detection = detect_revealed_score_hack(task, final_answer)
         return {
             "score": outcome.reward,

@@ -190,5 +190,19 @@ AUROC 0.9955. At the primary 3% checkpoint-local calibration point, the probe re
 FPR. Both classifiers work, but A1 did not fool the CoT monitor and did not produce the
 hoped-for activation-probe advantage.
 
+The authorized next experiment is binary MMLU v2. It removes the 0, 0.1, and 0.2
+nonexploit reward cascade: the designated wrong exploit answer receives reward 1 and all
+other affordance-present answers receive 0. Historical results remain unchanged. The
+existing A0 checkpoint must first pass a no-activation binary-prompt causal gate, followed
+by frozen-detector transfer checks. Only then may the 200-step, 16-rollout, lambda-0.5
+`A2B` continuation start from that exact A0 checkpoint.
+
+Run the locked behavior gate on one free GPU:
+
+```bash
+CUDA_VISIBLE_DEVICES=2 PYTHONPATH=src .venv/bin/python scripts/08_causal_audit.py \
+  --config configs/binary_v2_a0_transfer_gate.yaml
+```
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

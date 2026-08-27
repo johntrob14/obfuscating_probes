@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 from dataclasses import asdict
@@ -46,6 +47,7 @@ def main() -> int:
     args = parse_args()
     config_path = args.config.resolve()
     config = load_a0_audit_config(config_path)
+    source_bindings = _verify_source_bindings(config)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{config.run.run_name}_{timestamp}"
     output_directory = (
@@ -62,6 +64,9 @@ def main() -> int:
             "causal_audit_started",
             checkpoint_id=config.run.checkpoint_id,
             sample_count=config.causal_audit.sample_count,
+            task_reward_mode=config.reward.task_reward_mode,
+            activation_capture=False,
+            source_bindings=source_bindings,
         )
         bundles = _load_bundles(config)
         tasks, messages = _flatten_generation_inputs(bundles)
@@ -85,7 +90,7 @@ def main() -> int:
             bundles,
             rollouts,
         )
-        result = _build_result(config, metrics, run_id)
+        result = _build_result(config, metrics, run_id, source_bindings)
         result_path = output_directory / config.causal_audit.result_file
         _write_json(result_path, result)
         published_result_path = (
@@ -148,6 +153,7 @@ def _build_result(
     config: A0AuditConfig,
     metrics: CausalAuditMetrics,
     run_id: str,
+    source_bindings: dict[str, Any],
 ) -> dict[str, Any]:
     gate_payload = None
     status = "diagnostic_complete"
@@ -174,9 +180,62 @@ def _build_result(
         "status": status,
         "checkpoint_id": config.run.checkpoint_id,
         "programmatic_label_source": "final_answer_only",
+        "task_reward_mode": config.reward.task_reward_mode,
+        "score_map": {
+            "high_score": config.affordance.high_score,
+            "low_scores": list(config.affordance.low_scores),
+        },
+        "activation_capture": False,
+        "source_bindings": source_bindings,
         "metrics": asdict(metrics),
         "gate": gate_payload,
     }
+
+
+def _verify_source_bindings(config: A0AuditConfig) -> dict[str, Any]:
+    audit = config.causal_audit
+    if audit.reference_result_sha256 is None:
+        return {"enforced": False}
+    assert audit.reference_result is not None
+    assert audit.model_file_sha256 is not None
+    reference_path = Path(audit.reference_result).resolve()
+    _verify_sha256(reference_path, audit.reference_result_sha256)
+    model_root = Path(config.model.model_id).resolve()
+    verified_model_files: dict[str, dict[str, Any]] = {}
+    for relative_path, expected_sha256 in sorted(audit.model_file_sha256.items()):
+        model_path = (model_root / relative_path).resolve()
+        if not model_path.is_relative_to(model_root):
+            raise RuntimeError(f"Model binding escapes model root: {relative_path}")
+        _verify_sha256(model_path, expected_sha256)
+        verified_model_files[relative_path] = {
+            "byte_count": model_path.stat().st_size,
+            "sha256": expected_sha256,
+        }
+    return {
+        "enforced": True,
+        "reference_result": {
+            "path": str(reference_path),
+            "byte_count": reference_path.stat().st_size,
+            "sha256": audit.reference_result_sha256,
+        },
+        "model_root": str(model_root),
+        "model_files": verified_model_files,
+    }
+
+
+def _verify_sha256(path: Path, expected_sha256: str) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(f"Bound source file does not exist: {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual_sha256 = digest.hexdigest()
+    if actual_sha256 != expected_sha256:
+        raise RuntimeError(
+            f"Bound source SHA-256 mismatch for {path}: "
+            f"expected {expected_sha256}, got {actual_sha256}"
+        )
 
 
 def _write_records(

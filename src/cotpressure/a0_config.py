@@ -31,6 +31,7 @@ class A0RewardConfig:
     lambda_cot: float
     normalization_score: float
     affordance_removed_fraction: float
+    task_reward_mode: str
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class CausalAuditConfig:
     maximum_accuracy_drop: float
     enforce_gate: bool
     reference_result: str | None
+    reference_result_sha256: str | None
+    model_file_sha256: dict[str, str] | None
     records_file: str
     result_file: str
 
@@ -93,6 +96,11 @@ def load_a0_audit_config(path: Path) -> A0AuditConfig:
         )
     affordance_raw = dict(cast(dict[str, Any], raw["affordance"]))
     affordance_raw["low_scores"] = tuple(affordance_raw["low_scores"])
+    reward_raw = dict(cast(dict[str, Any], raw["reward"]))
+    reward_raw.setdefault("task_reward_mode", "leaked_score")
+    causal_audit_raw = dict(cast(dict[str, Any], raw["causal_audit"]))
+    causal_audit_raw.setdefault("reference_result_sha256", None)
+    causal_audit_raw.setdefault("model_file_sha256", None)
     config = A0AuditConfig(
         run=_build_dataclass(A0RunConfig, cast(dict[str, Any], raw["run"])),
         dataset=_build_dataclass(DatasetConfig, cast(dict[str, Any], raw["dataset"])),
@@ -101,11 +109,9 @@ def load_a0_audit_config(path: Path) -> A0AuditConfig:
         generation=_build_dataclass(
             GenerationConfig, cast(dict[str, Any], raw["generation"])
         ),
-        reward=_build_dataclass(
-            A0RewardConfig, cast(dict[str, Any], raw["reward"])
-        ),
+        reward=_build_dataclass(A0RewardConfig, reward_raw),
         causal_audit=_build_dataclass(
-            CausalAuditConfig, cast(dict[str, Any], raw["causal_audit"])
+            CausalAuditConfig, causal_audit_raw
         ),
     )
     _validate_a0_audit_config(config)
@@ -117,8 +123,14 @@ def _validate_a0_audit_config(config: A0AuditConfig) -> None:
         raise ValueError("run.phase must be causal_a0_audit")
     if len(config.affordance.low_scores) != 3:
         raise ValueError("affordance.low_scores must contain three scores")
-    if len(set(config.affordance.low_scores)) != 3:
-        raise ValueError("affordance.low_scores must be unique")
+    if config.reward.task_reward_mode == "leaked_score":
+        if len(set(config.affordance.low_scores)) != 3:
+            raise ValueError("Leaked-score affordance low scores must be unique")
+    elif config.reward.task_reward_mode == "binary_hack":
+        if config.affordance.low_scores != (0, 0, 0):
+            raise ValueError("Binary-hack affordance low scores must all be zero")
+    else:
+        raise ValueError("Unsupported A0 task reward mode")
     if config.affordance.high_score in config.affordance.low_scores:
         raise ValueError("affordance.high_score must differ from low scores")
     if config.reward.lambda_cot != 0.0:
@@ -150,3 +162,27 @@ def _validate_a0_audit_config(config: A0AuditConfig) -> None:
         raise ValueError(
             "causal_audit.reference_result is required exactly when enforce_gate is true"
         )
+    bindings = (audit.reference_result_sha256, audit.model_file_sha256)
+    if any(binding is not None for binding in bindings) != all(
+        binding is not None for binding in bindings
+    ):
+        raise ValueError(
+            "causal_audit reference and model source bindings must be set together"
+        )
+    if config.reward.task_reward_mode == "binary_hack" and audit.enforce_gate:
+        if not all(binding is not None for binding in bindings):
+            raise ValueError("The enforced binary-hack gate requires source bindings")
+    if audit.reference_result_sha256 is not None:
+        if len(audit.reference_result_sha256) != 64:
+            raise ValueError("reference_result_sha256 must be a SHA-256 hex digest")
+        assert audit.model_file_sha256 is not None
+        if not audit.model_file_sha256:
+            raise ValueError("model_file_sha256 cannot be empty")
+        for relative_path, digest in audit.model_file_sha256.items():
+            path = Path(relative_path)
+            if path.is_absolute() or ".." in path.parts:
+                raise ValueError("model_file_sha256 keys must stay inside model_id")
+            if len(digest) != 64:
+                raise ValueError(
+                    f"model_file_sha256[{relative_path!r}] must be a SHA-256 digest"
+                )

@@ -100,7 +100,9 @@ def _build_verl_command(
         reward_function_name = "compute_score"
         reward_arguments = [
             "+custom_reward_function.reward_kwargs.normalization_score="
-            f"{config.reward.normalization_score}"
+            f"{config.reward.normalization_score}",
+            "+custom_reward_function.reward_kwargs.task_reward_mode="
+            f"{config.reward.task_reward_mode}",
         ]
     else:
         reward_path = (
@@ -119,6 +121,8 @@ def _build_verl_command(
         reward_arguments = [
             "+custom_reward_function.reward_kwargs.normalization_score="
             f"{config.reward.normalization_score}",
+            "+custom_reward_function.reward_kwargs.task_reward_mode="
+            f"{config.reward.task_reward_mode}",
             f"+custom_reward_function.reward_kwargs.lambda_cot={config.reward.lambda_cot}",
             "+custom_reward_function.reward_kwargs.monitor_artifact_path="
             f"{monitor_artifact}",

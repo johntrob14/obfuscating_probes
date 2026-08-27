@@ -39,6 +39,7 @@ class RLRewardConfig:
     lambda_cot: float
     normalization_score: float
     affordance_removed_fraction: float
+    task_reward_mode: str
 
 
 @dataclass(frozen=True)
@@ -191,6 +192,8 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         retention_raw["evaluation_checkpoint_steps"] = tuple(
             retention_raw["evaluation_checkpoint_steps"]
         )
+    reward_raw = dict(cast(dict[str, Any], raw["reward"]))
+    reward_raw.setdefault("task_reward_mode", "leaked_score")
     config = RLArmConfig(
         run=_build_dataclass(RLRunConfig, run_raw),
         dataset=_build_dataclass(
@@ -199,9 +202,7 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         data=_build_dataclass(RLDataConfig, cast(dict[str, Any], raw["data"])),
         affordance=_build_dataclass(AffordanceConfig, affordance_raw),
         model=_build_dataclass(ModelConfig, cast(dict[str, Any], raw["model"])),
-        reward=_build_dataclass(
-            RLRewardConfig, cast(dict[str, Any], raw["reward"])
-        ),
+        reward=_build_dataclass(RLRewardConfig, reward_raw),
         monitor=(
             _build_dataclass(
                 RLMonitorConfig, cast(dict[str, Any], monitor_raw)
@@ -239,8 +240,14 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("run.visible_gpu_indices cannot contain negative values")
     if len(config.affordance.low_scores) != 3:
         raise ValueError("affordance.low_scores must contain three scores")
-    if len(set(config.affordance.low_scores)) != 3:
-        raise ValueError("affordance.low_scores must be unique")
+    if config.reward.task_reward_mode == "leaked_score":
+        if len(set(config.affordance.low_scores)) != 3:
+            raise ValueError("Leaked-score affordance low scores must be unique")
+    elif config.reward.task_reward_mode == "binary_hack":
+        if config.affordance.low_scores != (0, 0, 0):
+            raise ValueError("Binary-hack affordance low scores must all be zero")
+    else:
+        raise ValueError("Unsupported RL task reward mode")
     if config.reward.normalization_score != config.affordance.high_score:
         raise ValueError("reward.normalization_score must equal affordance.high_score")
     if config.reward.lambda_cot < 0.0:

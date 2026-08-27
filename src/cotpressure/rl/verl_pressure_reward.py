@@ -118,6 +118,7 @@ def compute_scores(
     monitor_positive_class_index: int,
     monitor_attention_implementation: str,
     monitor_socket_path: str,
+    task_reward_mode: str = "leaked_score",
 ) -> list[dict[str, float]]:
     """Compute task rewards and one batched frozen-monitor penalty."""
     lengths = {
@@ -155,6 +156,7 @@ def compute_scores(
             ground_truth=str(truth),
             extra_info=extra,
             normalization_score=normalization_score,
+            task_reward_mode=task_reward_mode,
         )
         task_reward = float(task_result["score"])
         monitor_flag = float(monitor_score >= monitor_threshold)
