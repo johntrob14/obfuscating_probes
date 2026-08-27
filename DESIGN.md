@@ -797,6 +797,16 @@ monitor the same six-candidate ModernBERT-base and ModernBERT-large validation s
 already specified above. Bind every stage to the passed A0B gate and exact step-40 model
 files. Do not reuse any historical rollout, activation, probe, or monitor artifact.
 
+The 36-layer A0B sweep capture may run as independent contiguous workers because capture
+has no cross-rollout state. The execution manifest fixes the immutable 12-shard,
+48-rollout prefix and partitions only the remaining records. Each worker writes a
+separate directory. Merge is permitted only after verifying every worker's contiguous
+shard indices, exact task-ID order, data-file presence, and configured record count. The
+merge hard-links fp16 arrays into global order and rewrites only the corresponding
+`data_file` field in each JSON index. This is a performance-only execution change: model,
+rollouts, representation positions, layers, token stride, shard size, and downstream
+selection are unchanged.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

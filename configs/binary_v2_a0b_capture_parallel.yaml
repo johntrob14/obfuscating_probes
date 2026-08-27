@@ -1,0 +1,31 @@
+run:
+  phase: causal_probe_parallel_capture
+  base_config: configs/binary_v2_a0b_probe.yaml
+  base_config_byte_count: 5691
+  base_config_sha256: 6a19e5295d28a0b49c76dc089b82a4c7e9a226f1e1f4cd4af4be0fa6074ebb9a
+  rollout_file: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/generated_rollouts.jsonl
+  rollout_byte_count: 163610782
+  rollout_sha256: 88121c2cb9afb80dfe1e7106d04dac2bbea0294d8fabb9a914126be501ba9ee0
+  main_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep
+  initial_shard_count: 12
+  total_record_count: 2500
+  shard_rollout_count: 4
+  merge_result: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep_parallel_merge.json
+
+workers:
+  - worker_id: worker_0
+    record_start: 48
+    record_end: 664
+    output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep_workers/worker_0
+  - worker_id: worker_1
+    record_start: 664
+    record_end: 1276
+    output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep_workers/worker_1
+  - worker_id: worker_2
+    record_start: 1276
+    record_end: 1888
+    output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep_workers/worker_2
+  - worker_id: worker_3
+    record_start: 1888
+    record_end: 2500
+    output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/activations/layer_sweep_workers/worker_3

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from cotpressure.capture_parallel import link_activation_shard
+from cotpressure.capture_parallel_config import load_parallel_capture_config
 from cotpressure.causal_probe_config import (
     CausalProbeSourceConfig,
     load_causal_probe_config,
@@ -104,6 +106,43 @@ def test_causal_probe_source_verification_rejects_tampering(
     model_file.write_text("model-v2", encoding="utf-8")
     with pytest.raises(ValueError, match="source hash changed"):
         verify_causal_probe_sources(test_config)
+
+
+def test_binary_a0b_parallel_capture_ranges_cover_remaining_records() -> None:
+    config = load_parallel_capture_config(
+        Path("configs/binary_v2_a0b_capture_parallel.yaml")
+    )
+    assert config.run.initial_shard_count == 12
+    assert config.run.initial_shard_count * config.run.shard_rollout_count == 48
+    assert config.run.total_record_count == 2500
+    assert len(config.workers) == 4
+    assert config.workers[0].record_start == 48
+    assert config.workers[-1].record_end == 2500
+
+
+def test_parallel_capture_link_rewrites_data_filename_and_is_idempotent(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    source_data = source / "shard-00000.npy"
+    source_data.write_bytes(b"activation-bytes")
+    (source / "shard-00000.json").write_text(
+        json.dumps(
+            {
+                "data_file": source_data.name,
+                "entries": [{"task_id": "task-0"}],
+                "shape": [1, 1, 1],
+            }
+        ),
+        encoding="utf-8",
+    )
+    link_activation_shard(source, 0, target, 12)
+    link_activation_shard(source, 0, target, 12)
+    metadata = json.loads((target / "shard-00012.json").read_text())
+    assert metadata["data_file"] == "shard-00012.npy"
+    assert (target / "shard-00012.npy").samefile(source_data)
 
 
 def test_negative_class_supplement_locks_independent_seed_and_budget() -> None:

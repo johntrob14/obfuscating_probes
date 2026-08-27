@@ -1586,6 +1586,37 @@ Status: the data gate authorizes evaluation-only activation capture. Capture the
 36-layer, 32-position representation for fit and validation only. Do not train or score
 a probe until capture is complete and inventoried.
 
+### Fresh A0B parallel activation-capture execution lock
+
+The initial single-GPU capture completed 12 contiguous shards covering the first 48 of
+2,500 selected fit and validation rollouts. It was stopped cleanly after measured
+throughput showed that one GPU would take roughly three hours. All 12 JSON indices and
+fp16 arrays are complete, contiguous, and retain exact rollout task-ID order. No probe
+was trained or scored.
+
+The performance-only continuation is fixed in
+`configs/binary_v2_a0b_capture_parallel.yaml`, 1,664 bytes, SHA-256
+`0c001755106fd12a4f7db2c8463747f420f7f8761d44a51178a5172209d6fdcb`.
+It binds the 5,691-byte detector config and the 163,610,782-byte rollout file by SHA-256,
+fixes the 12-shard prefix, and partitions the remaining exact ordered record indices as
+48 to 663, 664 to 1275, 1276 to 1887, and 1888 to 2499. Each range contains complete
+four-rollout shards and writes to an isolated worker directory.
+
+The merge validates contiguous local shard indices, exact source task IDs, data-file
+presence, and all 2,500 records before exposing a complete global directory. It
+hard-links the worker fp16 arrays and changes only the `data_file` name in copied JSON
+metadata. Reruns are idempotent and reject conflicting files. Model checkpoint, rollout
+population, 36 layers, 32 whole-CoT positions, token sampling, fp16 storage, and shard
+size are unchanged.
+
+All 142 repository tests passed in 2.03 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. A full source preflight reverified the passed A0B gate,
+all 14 checkpoint files, the rollout hash, all 2,500 selected records, and the existing
+12-shard prefix.
+
+Status: commit and push the execution lock, then run the four configured capture workers.
+Do not fit or score a probe until all 625 shards are merged and inventoried.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

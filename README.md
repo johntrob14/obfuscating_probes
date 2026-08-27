@@ -220,5 +220,12 @@ exactly balanced at 1,000 and 250 examples per class, with 1,000 clean calibrati
 controls and 400 held-out natural tests. The old layer-19 probe and old ModernBERT
 monitor cannot be primary binary-v2 artifacts.
 
+The evaluation-only 36-layer capture is in progress. Its first 48 rollouts are an
+immutable contiguous prefix. A source-bound four-GPU execution manifest assigns the
+remaining 2,452 rollouts to four disjoint contiguous workers and validates exact task-ID
+order when their shards are merged. This changes capture throughput only. The captured
+layers, 32 whole-CoT positions, fp16 storage, and selected rollout population remain
+fixed.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
