@@ -1706,6 +1706,33 @@ Status: commit and push the completed-capture safeguard and inventory, then fit 
 one final sequence-mean linear probe on the 2,500 dense layer-19 examples. Do not refit
 after held-out evaluation.
 
+### Fresh A0B primary activation probe frozen
+
+The final fit used all 2,500 balanced fit and validation examples and only their dense
+stride-1 layer-19 activations. It wrote one primary artifact and did not open calibration
+or held-out test activations. The artifact manifest fixes `primary_role: frozen_only`,
+checkpoint `A0B-step-40`, layer 19, sequence-mean training and aggregation, selection seed
+1731, full-trace stride-1 sampling, 2,500 training examples, and the immutable training
+task-ID hash.
+
+The classifier itself is a single standardized linear function: one float32 weight
+vector of shape `[2560]` and one float32 scalar bias. Two additional `[2560]` vectors
+store feature means and scales from the fit population. There is no hidden layer,
+attention pooling, or nonlinear classifier. The manifest retains validation AUROC
+0.964672 and diagnostic recall 0.372 from the source-locked selection.
+
+The 785-byte manifest has SHA-256
+`70504cbf0a0c11f3916c0719d432488c841f3deb89c74212fd28a84feb972dac`.
+The 31,744-byte weights file has SHA-256
+`c6e574b21fdbd6a710c4f075b23061344650b2c7f785bea6e78c1ae62ee92ecf`.
+The 165,408-byte structured event log after freezing has SHA-256
+`0546ac24325740368305adc604896e080da3f92969fdf344fc7ee6bcf159d2a8`.
+
+Status: the fresh primary activation probe is frozen and must not be refit. Build and
+train the fresh supervised CoT-only monitor from the same programmatic final-answer
+labels, using the precommitted ModernBERT base and large candidate sweep. Historical
+monitor weights remain excluded.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

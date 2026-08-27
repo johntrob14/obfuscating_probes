@@ -227,8 +227,9 @@ and 2,500 rollouts in task-ID order. Every shard has fp16 shape `[128, 36, 2560]
 four rollouts and 32 whole-CoT positions per rollout. Validation-only selection over 540
 candidate-layer results chose the sequence-mean linear probe at layer 19 with AUROC
 0.964672. The selection is source-locked, and dense stride-1 layer-19 capture is complete
-for all 2,500 fit and validation rollouts. The final frozen probe has not yet been fit or
-scored.
+for all 2,500 fit and validation rollouts. The final probe is now frozen: one standardized
+2,560-dimensional sequence-mean linear weight vector and scalar bias. It has not been
+scored on the held-out A0B test.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
