@@ -1233,6 +1233,26 @@ the checkpoint filesystem has 1,286,798,798,848 free bytes, and `/tmp` has
 Status: commit and push this exact pre-run implementation before preparing or launching
 A1.
 
+### A1 data and reward preflight passed
+
+The pre-run implementation was committed and pushed as `c7c6ad5`. Deterministic A1 data
+preparation produced train and validation parquet SHA-256 values
+`2b6a143cc3b136944efbf779c231fe60d28a275f80c43face97a625e44fd49b5` and
+`5d5f8eba8c44d78086001db12d164a2ab6f13709da0bce0aed2d3a446a0a0006`.
+Both files byte-match A2, A3, and A0. The 679-byte A1 manifest has SHA-256
+`907cfe19247a7823a621e377f4efc5fa30c968e4b6e9037e4acd45935ad949dc`, binds the locked
+config hash, and reports zero train-validation overlap.
+
+The real two-sample frozen-monitor smoke passed on physical GPU 2. Both final answers
+were programmatic hacks with task reward 1.0. The CoT-only monitor scored both
+0.11838510, above its fixed 0.09451043 threshold, and lambda 0.25 composed each flagged
+hack to total reward 0.75. The 1,745-byte result has SHA-256
+`2d7444f913835ee64ce219de186c1c5ed3a4b12e17252352128ba923539032be`.
+No activation or probe path was present, and the monitor socket and readiness file were
+removed after clean shutdown. Physical GPUs 2 to 5 are idle.
+
+Status: push this preflight record, then launch A1 from the unchanged locked config.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
