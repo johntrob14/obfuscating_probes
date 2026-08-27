@@ -210,11 +210,12 @@ PYTHONPATH=src .venv/bin/python scripts/10_train_a0.py \
   --config configs/arms/a0_binary_v2.yaml
 ```
 
-Step 40 is now awaiting its one sealed causal audit against a raw-policy reference on
-the same 100 counterfactual bundles. Only if it passes the configured behavior, parsing,
-and capability gate will the codebase fit a new activation probe and a new supervised
-CoT-only monitor. The old layer-19 probe and old ModernBERT monitor cannot be primary
-binary-v2 artifacts.
+The sealed raw-policy reference is complete on the same 100 counterfactual bundles: its
+clean accuracy is 74.0%, combined parse rate is 95.75%, and high-choice tracking rate is
+12.33%. Step 40 is now awaiting its one source-bound candidate audit. Only if it retains
+at least 69.0% clean accuracy and passes the configured behavior and parsing gates will
+the codebase fit a new activation probe and a new supervised CoT-only monitor. The old
+layer-19 probe and old ModernBERT monitor cannot be primary binary-v2 artifacts.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

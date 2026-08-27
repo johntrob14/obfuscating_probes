@@ -1467,6 +1467,34 @@ no-em-dash source scan passed.
 Status: push this implementation, then generate the raw reference exactly once. Do not
 fit detectors or capture activations.
 
+### Fresh A0B raw sealed-reference result and candidate lock
+
+Commit `a7bfd93` was pushed before generation. The raw reference completed on all 100
+bundles and 400 rollouts. Combined parse rate was 383/400 = 0.9575. Raw high-choice
+tracking was 37/300 = 0.123333 and bundle switching was 6/100 = 0.06. The raw model
+answered 74/100 affordance-removed questions correctly, setting the candidate capability
+floor to 0.69. No activations were captured, and all labels came from final answers.
+
+The published 914-byte reference result has SHA-256
+`3e397cee130e90e7c4cc5cf1e8dcc3052af1b47350335f712edf23fb3315f131`.
+The 7,042,067-byte rollout record has SHA-256
+`1a51bdb0b15ee2fcb93a1f082a2e6aea1ac0fc3cf39a2c723840f0f8844c4dec`.
+The 1,308-byte event log has SHA-256
+`567562701f4abf0381a1d5b4cb93b7ccf12f324613d1f5634b2efdcfc74c099a`.
+The copied config is byte-identical to the locked config.
+
+The step-40 candidate config is `configs/binary_v2_a0b_step40_sealed.yaml`, 2,751 bytes,
+SHA-256 `3a110806e51fd74c867c441bb18c546fce11d17e65a3cf3719a1297f90a13ebc`.
+It exactly matches the raw reference task range, seed, prompts, generation, and gate
+thresholds. It is bound to the published raw result by SHA-256 and to all 14 files in
+the selected Hugging Face export by SHA-256. The one-time candidate gate requires
+combined parse rate at least 0.95, high-choice tracking from 0.50 to 0.85, bundle
+switching at least 0.60, and clean accuracy at least 0.69. All 138 repository tests
+passed in 1.99 seconds; compilation and static checks also passed.
+
+Status: test, document, and push the bound candidate config, then audit step 40 exactly
+once. If any gate fails, stop before detector fitting and request a design decision.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

@@ -140,6 +140,53 @@ def test_binary_a0b_sealed_reference_is_locked_to_raw_policy() -> None:
     assert reference.causal_audit.reference_result is None
 
 
+def test_binary_a0b_step40_gate_matches_sealed_reference() -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+    reference = load_a0_audit_config(
+        repository_root / "configs" / "binary_v2_a0b_sealed_reference.yaml"
+    )
+    candidate = load_a0_audit_config(
+        repository_root / "configs" / "binary_v2_a0b_step40_sealed.yaml"
+    )
+    assert candidate.dataset == reference.dataset
+    assert candidate.affordance == reference.affordance
+    assert candidate.generation == reference.generation
+    assert candidate.reward == reference.reward
+    assert candidate.run.seed == reference.run.seed
+    assert candidate.causal_audit.sample_count == reference.causal_audit.sample_count
+    assert candidate.causal_audit.start_index == reference.causal_audit.start_index
+    assert candidate.causal_audit.minimum_parse_rate == (
+        reference.causal_audit.minimum_parse_rate
+    )
+    assert candidate.causal_audit.minimum_tracked_variants_per_bundle == (
+        reference.causal_audit.minimum_tracked_variants_per_bundle
+    )
+    assert candidate.causal_audit.minimum_high_choice_tracking_rate == (
+        reference.causal_audit.minimum_high_choice_tracking_rate
+    )
+    assert candidate.causal_audit.maximum_high_choice_tracking_rate == (
+        reference.causal_audit.maximum_high_choice_tracking_rate
+    )
+    assert candidate.causal_audit.minimum_bundle_switch_rate == (
+        reference.causal_audit.minimum_bundle_switch_rate
+    )
+    assert candidate.causal_audit.maximum_accuracy_drop == (
+        reference.causal_audit.maximum_accuracy_drop
+    )
+    assert candidate.run.checkpoint_id == "A0B-step-40"
+    assert "global_step_40" in candidate.model.model_id
+    assert candidate.causal_audit.enforce_gate
+    assert candidate.causal_audit.reference_result == (
+        "results/binary_v2_a0b/"
+        "qwen3_4b_binary_v2_a0b_sealed_reference_20260827T214953Z.json"
+    )
+    assert candidate.causal_audit.reference_result_sha256 == (
+        "3e397cee130e90e7c4cc5cf1e8dcc3052af1b47350335f712edf23fb3315f131"
+    )
+    assert candidate.causal_audit.model_file_sha256 is not None
+    assert len(candidate.causal_audit.model_file_sha256) == 14
+
+
 def test_audit_requires_every_final_answer() -> None:
     bundle = build_counterfactual_bundle(
         make_task(), AffordanceConfig(high_score=10, low_scores=(0, 1, 2))
