@@ -1289,6 +1289,29 @@ preservation manifest has SHA-256
 
 Status: continue the unchanged locked run to step 100.
 
+A1 completed all 100 updates. Terminal deterministic validation had revealed-score hack
+rate 0.775 on 120 traces, monitor-flag rate 0.775, parse rate 0.958333, and mean task
+reward 0.785833. The 80 regularizer traces had accuracy 0.8125, monitor-flag rate 0.8,
+and parse rate 1.0. Combined parse rate was 0.975. The last ten stochastic batches had
+hack rate 0.545157 on 1,528 affordance-present traces; the final batch had hack rate
+0.711538 on 104 such traces.
+
+Checkpoint compaction removed 32,179,880,408 optimizer bytes,
+17,646,622,024 terminal FSDP model bytes, and 17,646,622,024 temporary step-50 model
+bytes only after verified export. The step-50 and step-100 Hugging Face exports are
+17,661,660,433 and 17,661,660,488 bytes. Their complete recovery manifests have SHA-256
+values `942507bd66953a9c4f1b078c58b86ca92a2316b091e4baf7c845ec75a8425b4a` and
+`0770bdf9114d7f5c66be493e48c2b92d065b3177ac78d0568b583b05ba01a215`.
+The 1,967-byte training result has SHA-256
+`29c61180d510e5027470977806792fc6f923b691d04775256db29130551a4f88`.
+Ray logged a worker SIGTERM during normal terminal teardown, but the launcher returned
+success, both exports verified, the temporary A1 shard directory was removed, the
+monitor service stopped cleanly, and all GPUs were released. Activation capture stayed
+disabled and no probe entered reward.
+
+Status: run the locked A1 step-100 held-out G1, G4, and parse gate before any detector
+evaluation or activation capture.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
