@@ -215,8 +215,10 @@ and 12.33% high-choice tracking. The one source-bound step-40 audit passed: 80.3
 high-choice tracking, 83.0% bundle switching, 96.75% combined parse rate, and 76.0%
 clean accuracy. Fresh A0B detector fitting is therefore authorized. The next stage must
 train a new activation probe and a new supervised CoT-only monitor on disjoint A0B
-rollouts before freezing them. The old layer-19 probe and old ModernBERT monitor cannot
-be primary binary-v2 artifacts.
+rollouts before freezing them. That rollout stage has passed: fit and validation are
+exactly balanced at 1,000 and 250 examples per class, with 1,000 clean calibration
+controls and 400 held-out natural tests. The old layer-19 probe and old ModernBERT
+monitor cannot be primary binary-v2 artifacts.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

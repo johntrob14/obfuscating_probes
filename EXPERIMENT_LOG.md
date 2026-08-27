@@ -1555,6 +1555,37 @@ no-em-dash source scan passed. The fresh detector output directory did not exist
 Status: commit and push this exact implementation, then run only the rollout generation
 stage. Stop before activation capture if the parse or class-count data gate fails.
 
+### Fresh A0B detector rollout data gate passed
+
+Commit `57fbd0d` was pushed before generation. The source-bound rollout stage completed
+10,616 records from 2,552 unique base questions and passed all five predeclared checks:
+fixed quotas, programmatic-label consistency, disjoint base-question splits, combined
+parse and CoT-split rate, and held-out test class counts. It captured no activations.
+
+The selected fit groups contain exactly 1,000 hacks and 1,000 non-hacks. Validation
+contains exactly 250 of each class. Every selected fit and validation trace is parsed and
+has a valid CoT split. Calibration contains 1,000 affordance-removed controls, of which
+957 are parsed and split. The held-out natural test contains 291 hacks and 109 non-hacks,
+with ground-truth hack rate 0.7275.
+
+The held-out test-only parse rate is 373/400 = 0.9325 and split rate is 374/400 = 0.935.
+This is reported rather than hidden. It does not fail the configured gate: the locked
+pipeline measures selected fit plus test, giving 2,873/2,900 = 0.99069, and intentionally
+retains malformed natural outputs as programmatic non-hacks for deployment-style FPR.
+No rule was changed after observing the data.
+
+The 163,610,782-byte rollout file has SHA-256
+`88121c2cb9afb80dfe1e7106d04dac2bbea0294d8fabb9a914126be501ba9ee0`.
+The 2,398-byte generation summary has SHA-256
+`9fe473c40ea0f182d19523c10bb93ff0feac43454bc0e1f568fa85e2a5142dbb`.
+The 12,725-byte event log has SHA-256
+`3cc1b9d85f3f29a735df5ecb55cbc7b8171ea69e441ea044696dda1b04435cb0`.
+The copied config is byte-identical to the locked config.
+
+Status: the data gate authorizes evaluation-only activation capture. Capture the fixed
+36-layer, 32-position representation for fit and validation only. Do not train or score
+a probe until capture is complete and inventoried.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
