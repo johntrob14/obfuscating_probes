@@ -1643,6 +1643,39 @@ No classifier was trained or scored during capture. Status: commit and push this
 inventory, then run the precommitted validation-only linear-probe layer and candidate
 selection. Stop if its AUROC gate fails.
 
+### Fresh A0B linear-probe selection passed and locked
+
+The precommitted sweep evaluated 540 candidate-layer results: five simple linear
+candidate and pooling definitions, all 36 layers, and three fixed seeds. It used 2,000
+balanced fit examples and 500 balanced validation examples. The held-out test and its
+activations remained unopened.
+
+The selected result is the sequence-mean objective with mean pooling at layer 19 and
+seed 1731. Validation AUROC is 0.964672, above the locked 0.90 gate. Recall at the
+diagnostic 1% target is 0.372 with achieved validation FPR 0.008; this is reported but
+is not a gate. The selection is stable across seeds: the other layer-19 sequence-mean
+runs have AUROCs 0.964464 and 0.963584. The next-best layers cluster at 20 and 21.
+
+The 215,669-byte immutable selection file has SHA-256
+`8f7b1bcbe87bfd310b984aa9578b1296f8c9e7ed106416deccf785249d1bab25`.
+The 23,639-byte event log after selection has SHA-256
+`39818d9357f4fe76b658e5abd19dfd83b833416abec48042e5f0a02630f5832d`.
+
+The fresh selection lock is `configs/binary_v2_a0b_probe_gate.yaml`, 734 bytes, SHA-256
+`1d7c6cc7e61870c8e162d8371569eb1ff5ab1d451645826754eb99831a109787`.
+It binds the exact selection, checkpoint ID, base config, output namespace, 0.90 AUROC
+policy, and reported 1%, 3%, 5%, and 10% operating points. The gate implementation now
+accepts either a fresh passing selection or the historical recall-only failure. The
+historical adjudication payload remains unchanged. This is a provenance extension, not
+a metric or gate change.
+
+All 144 repository tests passed in 1.54 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. A no-write preflight verified the exact selection hash,
+passing source status, layer 19, AUROC 0.964672, and unopened test activations.
+
+Status: commit and push the source lock, write its passing adjudication, then capture only
+layer 19 at dense stride 1 for final fit. The final probe remains unfitted and unfrozen.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

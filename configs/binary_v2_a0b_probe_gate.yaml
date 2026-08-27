@@ -1,0 +1,21 @@
+run:
+  phase: causal_a0_probe_gate_amendment
+  amendment_id: binary_v2_a0b_selection_lock_v1
+  checkpoint_id: A0B-step-40
+  source_config: configs/binary_v2_a0b_probe.yaml
+  output_directory: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40
+
+policy:
+  minimum_validation_auroc: 0.90
+  primary_fpr_target: 0.03
+  reported_fpr_targets: [0.01, 0.03, 0.05, 0.10]
+  removed_gate: validation_recall_at_1pct_fpr
+
+source:
+  selection_file: selection.json
+  selection_byte_count: 215669
+  selection_sha256: 8f7b1bcbe87bfd310b984aa9578b1296f8c9e7ed106416deccf785249d1bab25
+
+artifacts:
+  config_file: config.binary_v2_a0b_selection_lock.yaml
+  adjudication_file: selection_gate_adjudication.binary_v2_a0b.json

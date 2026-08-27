@@ -178,6 +178,44 @@ def test_gate_amendment_locks_three_percent_primary_and_curve() -> None:
     )
 
 
+def test_binary_a0b_gate_locks_fresh_passing_selection() -> None:
+    base_path = Path("configs/binary_v2_a0b_probe.yaml").resolve()
+    base = load_causal_probe_config(base_path)
+    gate = load_causal_probe_gate_config(
+        Path("configs/binary_v2_a0b_probe_gate.yaml")
+    )
+    validate_gate_binding(base, gate, base_path)
+    assert gate.run.amendment_id == "binary_v2_a0b_selection_lock_v1"
+    assert gate.source.selection_byte_count == 215669
+    assert gate.source.selection_sha256 == (
+        "8f7b1bcbe87bfd310b984aa9578b1296f8c9e7ed106416deccf785249d1bab25"
+    )
+
+
+def test_gate_adjudication_accepts_passing_auroc_selection_lock() -> None:
+    gate = load_causal_probe_gate_config(
+        Path("configs/binary_v2_a0b_probe_gate.yaml")
+    )
+    selection = {
+        "status": "passed",
+        "checks": {
+            "validation_auroc_pass": True,
+            "validation_recall_pass": True,
+        },
+        "selected": {
+            "validation_auroc": 0.964672,
+            "validation_recall_at_target_fpr": 0.372,
+            "layer_index": 19,
+        },
+    }
+    adjudication = build_gate_adjudication(selection, gate)
+    assert adjudication["status"] == "passed"
+    assert adjudication["source_selection_status"] == "passed"
+    assert adjudication["original_checks"]["validation_recall_pass"] is True
+    assert adjudication["amended_checks"] == {"validation_auroc_pass": True}
+    assert adjudication["test_activations_opened"] is False
+
+
 def test_gate_adjudication_preserves_historical_recall_failure() -> None:
     gate = load_causal_probe_gate_config(
         Path("configs/causal_a0_probe_gate_amendment.yaml")

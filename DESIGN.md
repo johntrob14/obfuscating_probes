@@ -807,6 +807,12 @@ merge hard-links fp16 arrays into global order and rewrites only the correspondi
 rollouts, representation positions, layers, token stride, shard size, and downstream
 selection are unchanged.
 
+For a fresh selection that already passes the AUROC-only policy, the same gate artifact
+acts as an immutable selection lock rather than changing a failed result. It binds the
+selection byte count and SHA-256, preserves its original checks, records the selected
+layer and candidate, and asserts that test activations remain unopened. The historical
+path that adjudicates a recall-only failure remains supported with unchanged output.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

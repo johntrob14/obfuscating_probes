@@ -1,4 +1,4 @@
-"""Immutable adjudication for the user-authorized causal probe gate amendment."""
+"""Immutable source binding for causal-probe validation selections."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class CausalProbeGateConfig:
 
 
 def load_causal_probe_gate_config(path: Path) -> CausalProbeGateConfig:
-    """Load and validate the 3% FPR causal probe gate amendment."""
+    """Load and validate a source-bound causal probe gate policy."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError("Causal probe gate configuration must be a mapping")
@@ -129,7 +129,7 @@ def validate_gate_binding(
 def verify_locked_selection(
     output_directory: Path, amendment: CausalProbeGateConfig
 ) -> tuple[Path, dict[str, Any]]:
-    """Verify and load the exact historical failed selection artifact."""
+    """Verify and load the exact source selection artifact."""
     path = output_directory / amendment.source.selection_file
     if not path.exists():
         raise FileNotFoundError(f"Locked selection artifact is missing: {path}")
@@ -144,15 +144,23 @@ def verify_locked_selection(
 def build_gate_adjudication(
     selection: dict[str, Any], amendment: CausalProbeGateConfig
 ) -> dict[str, Any]:
-    """Adjudicate only the explicitly removed recall gate."""
-    if selection.get("status") != "failed":
-        raise ValueError("Gate amendment expects the historical failed selection")
+    """Lock a passing selection or adjudicate only the removed recall gate."""
+    source_status = selection.get("status")
     original_checks = selection.get("checks")
-    if original_checks != {
-        "validation_auroc_pass": True,
-        "validation_recall_pass": False,
-    }:
-        raise ValueError("Selection did not fail only the removed recall gate")
+    supported_checks = {
+        "failed": {
+            "validation_auroc_pass": True,
+            "validation_recall_pass": False,
+        },
+        "passed": {
+            "validation_auroc_pass": True,
+            "validation_recall_pass": True,
+        },
+    }
+    if source_status not in supported_checks:
+        raise ValueError("Selection status is not supported by the gate policy")
+    if original_checks != supported_checks[source_status]:
+        raise ValueError("Selection checks do not match its recorded status")
     selected = selection.get("selected")
     if not isinstance(selected, dict):
         raise ValueError("Selection is missing its selected candidate")
@@ -167,7 +175,7 @@ def build_gate_adjudication(
         "status": "passed" if all(amended_checks.values()) else "failed",
         "checkpoint_id": amendment.run.checkpoint_id,
         "amendment_id": amendment.run.amendment_id,
-        "source_selection_status": selection["status"],
+        "source_selection_status": source_status,
         "source_selection_sha256": amendment.source.selection_sha256,
         "original_checks": original_checks,
         "amended_checks": amended_checks,
