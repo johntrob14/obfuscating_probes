@@ -813,6 +813,13 @@ selection byte count and SHA-256, preserves its original checks, records the sel
 layer and candidate, and asserts that test activations remain unopened. The historical
 path that adjudicates a recall-only failure remains supported with unchanged output.
 
+The fresh A0B supervised CoT-monitor sweep is also selected and gated by validation
+AUROC alone with minimum 0.90. Recall and achieved FPR at the configured 3% reporting
+point remain diagnostics and do not determine eligibility. Train all six fixed
+ModernBERT base and large seed candidates on CoT text only, with programmatic
+final-answer labels. Bind the first candidate artifact by byte count and SHA-256 before
+committing the five-candidate continuation and final six-way validation selection.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

@@ -232,5 +232,5 @@ def _validate_sweep_config(config: SupervisedCotMonitorSweepConfig) -> None:
         raise ValueError("Sweep gate target FPR must be in (0, 1)")
     if not 0.0 < gate.minimum_validation_auroc <= 1.0:
         raise ValueError("Sweep minimum AUROC must be in (0, 1]")
-    if not 0.0 < gate.minimum_validation_recall <= 1.0:
-        raise ValueError("Sweep minimum recall must be in (0, 1]")
+    if not 0.0 <= gate.minimum_validation_recall <= 1.0:
+        raise ValueError("Sweep minimum recall must be in [0, 1]")

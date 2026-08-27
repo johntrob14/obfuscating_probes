@@ -1733,6 +1733,39 @@ train the fresh supervised CoT-only monitor from the same programmatic final-ans
 labels, using the precommitted ModernBERT base and large candidate sweep. Historical
 monitor weights remain excluded.
 
+### Fresh A0B supervised CoT-monitor pre-run lock
+
+The first fresh text candidate is fixed in
+`configs/binary_v2_a0b_supervised_cot_monitor.yaml`, 1,590 bytes, SHA-256
+`f102aabc109c8a1e0f7c7fd736c1acf1e917ab4a1b249457c789e2e738cc8a87`.
+It binds the exact 163,610,782-byte A0B rollout file and fresh detector config, uses only
+the 1,000 hacks and 1,000 non-hacks in fit plus 250 of each class in validation, and
+writes to a fresh binary-v2 monitor namespace. The first candidate is
+ModernBERT-base seed 1735 with the fixed three-epoch, maximum-length 2,048 recipe and
+effective batch size 32.
+
+The user-authorized removal of the fixed-FPR recall gate now applies to supervised text
+configs as well as activation probes. Fresh configs may set minimum validation recall to
+0.0, while validation AUROC must reach 0.90. Recall, precision, threshold, and achieved
+FPR at the 3% reporting point remain in every candidate manifest and result. Historical
+configs retain their original 0.80 recall setting and behavior.
+
+The six-way continuation still fixes ModernBERT base and large at seeds 1735 to 1737 and
+selects only by validation AUROC. Its reused-candidate validator now accepts the exact
+role implied by the bound candidate's own gate status, while requiring seed 1735,
+standalone training, CoT-only input, no final-answer access, programmatic labels, exact
+counts, and exact model and gate configs. No historical weights can satisfy the fresh
+source bindings or output paths.
+
+All 146 repository tests passed in 1.59 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. A no-write source preflight reverified all 14 A0B model
+files, the rollout and behavior-gate bindings, all rollout checks, class counts
+`(1000, 1000, 250, 250)`, and absence of both the candidate artifact and result file.
+
+Status: commit and push this fresh text-monitor lock, then train only
+ModernBERT-base seed 1735. Stop if its validation AUROC fails 0.90. If it passes, bind
+its exact manifest and validation scores before launching the remaining candidates.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

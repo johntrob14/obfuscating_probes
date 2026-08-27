@@ -363,8 +363,15 @@ def _load_and_validate_candidate_manifest(
     if manifest.get("gate_config") != expected_gate:
         raise ValueError(f"Candidate gate config changed: {candidate.candidate_id}")
     if reused:
-        if candidate.seed != 1735 or manifest.get("primary_role") != (
-            "rejected_gate_candidate"
+        expected_role = (
+            "frozen_reward_and_evaluation"
+            if manifest.get("gate_status") == "passed"
+            else "rejected_gate_candidate"
+        )
+        if (
+            candidate.seed != 1735
+            or manifest.get("training_role") != "standalone_gate"
+            or manifest.get("primary_role") != expected_role
         ):
             raise ValueError("Reused seed-1735 candidate binding changed")
     else:

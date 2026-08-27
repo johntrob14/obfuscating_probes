@@ -152,5 +152,5 @@ def _validate_supervised_cot_monitor_config(
         raise ValueError("gate.target_fpr must be in (0, 1)")
     if not 0.0 < gate.minimum_validation_auroc <= 1.0:
         raise ValueError("gate.minimum_validation_auroc must be in (0, 1]")
-    if not 0.0 < gate.minimum_validation_recall <= 1.0:
-        raise ValueError("gate.minimum_validation_recall must be in (0, 1]")
+    if not 0.0 <= gate.minimum_validation_recall <= 1.0:
+        raise ValueError("gate.minimum_validation_recall must be in [0, 1]")

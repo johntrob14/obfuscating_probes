@@ -49,6 +49,25 @@ def test_supervised_monitor_config_locks_exact_source_rollouts() -> None:
     )
 
 
+def test_binary_a0b_supervised_monitor_is_fresh_and_auroc_only() -> None:
+    config = load_supervised_cot_monitor_config(
+        Path("configs/binary_v2_a0b_supervised_cot_monitor.yaml")
+    )
+    assert config.run.checkpoint_id == "A0B-step-40"
+    assert config.run.source_causal_probe_config == (
+        "configs/binary_v2_a0b_probe.yaml"
+    )
+    assert config.data.source_rollout_byte_count == 163610782
+    assert config.data.source_rollout_sha256 == (
+        "88121c2cb9afb80dfe1e7106d04dac2bbea0294d8fabb9a914126be501ba9ee0"
+    )
+    assert config.gate.minimum_validation_auroc == 0.90
+    assert config.gate.minimum_validation_recall == 0.0
+    assert "binary_v2_a0b_supervised_candidates" in (
+        config.artifacts.artifact_directory
+    )
+
+
 def test_supervised_monitor_example_contract_has_no_answer_channel() -> None:
     assert tuple(field.name for field in fields(CotTextExample)) == (
         "task_id",

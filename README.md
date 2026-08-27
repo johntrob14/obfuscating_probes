@@ -231,5 +231,11 @@ for all 2,500 fit and validation rollouts. The final probe is now frozen: one st
 2,560-dimensional sequence-mean linear weight vector and scalar bias. It has not been
 scored on the held-out A0B test.
 
+The fresh supervised CoT-only baseline is next. Its source-bound ModernBERT-base seed
+1735 config uses the same 2,000 balanced fit and 500 balanced validation records, never
+passes final-answer text to the classifier, and uses final answers only for programmatic
+labels. The six-candidate sweep is selected by validation AUROC alone; 3% FPR recall is
+reported but is not a gate.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
