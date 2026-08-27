@@ -1617,6 +1617,32 @@ all 14 checkpoint files, the rollout hash, all 2,500 selected records, and the e
 Status: commit and push the execution lock, then run the four configured capture workers.
 Do not fit or score a probe until all 625 shards are merged and inventoried.
 
+### Fresh A0B layer-sweep activation capture completed
+
+Commit `f872fcc` was pushed before the parallel continuation began. All four workers
+completed their exact configured ranges without a restart: worker 0 wrote 154 shards,
+and workers 1 to 3 wrote 153 shards each. The source-bound merge reverified the passed
+A0B gate, all 14 checkpoint files, the rollout file, all worker task IDs, and the
+immutable prefix before reporting `status: complete`.
+
+The merged directory contains exactly 625 JSON indices and 625 fp16 arrays for 2,500
+rollouts. Every shard has shape `[128, 36, 2560]`, contains four entries, covers all 36
+layers, and stores exactly 32 whole-CoT positions per rollout. This is 80,000 captured
+positions in total. Its logical directory size is 14 GiB. All 613 continuation arrays
+have link count 2, confirming that the merge introduced no second physical fp16 copy.
+
+The 4,107-byte immutable merge result has SHA-256
+`d5421fec2c7c182097742f4b5f6d3b0fe28d7bdb2ff7eb907331a7cfadd13a80`.
+Worker event-log SHA-256 values, in worker order 0 to 3, are
+`fb918565da52d327bf95b2caa7262f742140c032fdc743cad8299c0e210052ce`,
+`e0db733bf5f3706d957e755abad4b4283642cc76a875ee2105091c17ba2f1ba5`,
+`6ea99d6c55a540f34f0acf7e73e9d6aff6cd2b4d52635fc0a2b62533be341e1a`,
+and `ca83a141ed5eafb707ce8a4bccc600516a1c4347fca55bf29b61b7a262c08997`.
+
+No classifier was trained or scored during capture. Status: commit and push this capture
+inventory, then run the precommitted validation-only linear-probe layer and candidate
+selection. Stop if its AUROC gate fails.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
