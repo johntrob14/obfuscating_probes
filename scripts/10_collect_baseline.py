@@ -640,6 +640,14 @@ def _capture_records(
     max_captured_positions: int | None = None,
 ) -> None:
     completed, next_shard = _completed_activation_records(output_directory, records)
+    if completed == len(records):
+        logger.log(
+            "causal_probe_activation_verified_complete",
+            stage=stage,
+            rollout_count=len(records),
+            completed_count=completed,
+        )
+        return
     capture = EvaluationActivationCapture(
         config.model,
         capture_config,

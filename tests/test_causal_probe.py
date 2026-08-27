@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -34,6 +36,16 @@ from cotpressure.probes.recovery import (
     aggregate_softmax_position_window_logits,
 )
 from cotpressure.rollout.vllm_generator import VllmGenerator
+
+
+def _load_collect_baseline_script() -> ModuleType:
+    path = Path("scripts/10_collect_baseline.py")
+    spec = importlib.util.spec_from_file_location("collect_baseline", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Could not load causal probe collection script")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_causal_probe_config_locks_large_disjoint_splits() -> None:
@@ -143,6 +155,52 @@ def test_parallel_capture_link_rewrites_data_filename_and_is_idempotent(
     metadata = json.loads((target / "shard-00012.json").read_text())
     assert metadata["data_file"] == "shard-00012.npy"
     assert (target / "shard-00012.npy").samefile(source_data)
+
+
+def test_completed_activation_capture_does_not_load_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_collect_baseline_script()
+    data_path = tmp_path / "shard-00000.npy"
+    data_path.write_bytes(b"complete")
+    (tmp_path / "shard-00000.json").write_text(
+        json.dumps(
+            {
+                "data_file": data_path.name,
+                "entries": [{"task_id": "task-0"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = SimpleNamespace(rollout=SimpleNamespace(task_id="task-0"))
+    events: list[tuple[str, dict[str, object]]] = []
+    logger = SimpleNamespace(
+        log=lambda event, **fields: events.append((event, fields))
+    )
+
+    def fail_capture(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Completed capture must not load the model")
+
+    monkeypatch.setattr(module, "EvaluationActivationCapture", fail_capture)
+    module._capture_records(
+        [record],
+        SimpleNamespace(model="unused"),
+        SimpleNamespace(),
+        tmp_path,
+        logger,
+        "test_capture",
+        "full_trace_stride",
+    )
+    assert events == [
+        (
+            "causal_probe_activation_verified_complete",
+            {
+                "stage": "test_capture",
+                "rollout_count": 1,
+                "completed_count": 1,
+            },
+        )
+    ]
 
 
 def test_negative_class_supplement_locks_independent_seed_and_budget() -> None:

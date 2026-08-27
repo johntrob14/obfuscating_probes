@@ -1676,6 +1676,36 @@ passing source status, layer 19, AUROC 0.964672, and unopened test activations.
 Status: commit and push the source lock, write its passing adjudication, then capture only
 layer 19 at dense stride 1 for final fit. The final probe remains unfitted and unfrozen.
 
+### Fresh A0B dense layer-19 capture completed
+
+The passing adjudication preserves the original passing AUROC and recall checks, binds
+the exact selection SHA-256, fixes layer 19 and sequence-mean pooling, and records that
+test activations remain unopened. Its 997-byte JSON file has SHA-256
+`03958ecd9232ed32ecd8e0be39f1376fea905baf94f28c381b27547a9ed112ea`.
+The copied 734-byte lock config is byte-identical to the committed source.
+
+Evaluation-only dense capture completed for all 2,500 balanced fit and validation
+rollouts. The directory has exactly 625 JSON indices and 625 fp16 arrays. Across all
+shards it stores 1,940,140 full-CoT positions with one selected layer and hidden size
+2,560. Every shard records layer list `[19]`, token stride 1, and four exact rollout task
+IDs. Shards contain 922 to 7,666 positions depending on CoT length. Logical directory
+size is 9.4 GiB. Calibration and held-out test activations are still unopened.
+
+A verification rerun exposed an unnecessary checkpoint load after all shard metadata had
+already been validated. The capture helper now returns immediately after exact task-ID,
+contiguity, and data-file verification when `completed_count == rollout_count`. A
+regression test fails if that path instantiates activation capture. The patched rerun
+exited with no model load and wrote a structured
+`causal_probe_activation_verified_complete` event for all 2,500 rollouts.
+
+All 145 repository tests passed in 1.65 seconds. Compilation, `git diff --check`, and the
+no-em-dash source scan passed. The 162,294-byte event log after verification has SHA-256
+`6d95229ef4d4fd326ee5bacf3587396b9a0b02fe49a0f1e6c86337d35278ed76`.
+
+Status: commit and push the completed-capture safeguard and inventory, then fit exactly
+one final sequence-mean linear probe on the 2,500 dense layer-19 examples. Do not refit
+after held-out evaluation.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock
