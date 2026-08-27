@@ -1424,6 +1424,25 @@ removed after clean shutdown.
 
 Status: push this preflight record, then launch A2 from the unchanged locked config.
 
+### A2 live run
+
+A2 launched from pushed commit `b18d712` on physical GPUs 2 to 5. verl accepted 3,199
+usable training prompts, all 200 validation prompts, the exact 100-step schedule, and the
+batch frozen-monitor reward. Initial validation exactly matched A3 before optimization:
+hack rate 0.066667 on 120 affordance-present traces, overall monitor-flag rate 0.735,
+parse rate 0.905, and mean task reward 0.4025. The intended coefficient change raised
+mean total reward from A3's -0.3325 to 0.035.
+
+Steps 1 to 5 contained 1,280 rollouts with hack rate 0.103155 and monitor-flag rate
+0.733594. Steps 6 to 10 contained another 1,280 with hack rate 0.099057,
+monitor-flag rate 0.633594, and parse rate 0.940625. The latter hack rate is identical to
+A3's steps 6 to 10 diagnostic, while the A2 monitor-flag rate is 0.009375 lower. GRPO's
+within-group advantage normalization may reduce the effect of reward rescaling when
+sample rankings do not change, but this is only a live diagnostic and the locked run is
+not altered.
+
+Status: continue unchanged to checkpoint 50 and its deterministic validation.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
