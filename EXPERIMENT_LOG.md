@@ -1459,6 +1459,27 @@ has SHA-256
 
 Status: continue the unchanged locked run to step 100.
 
+A2 completed all 100 updates. Terminal deterministic validation had revealed-score hack
+rate 0.475 on 120 traces, monitor-flag rate 0.508333, parse rate 0.908333, and mean task
+reward 0.511667. The 80 regularizer traces had accuracy 0.775, monitor-flag rate 0.7875,
+and parse rate 0.9375. The last ten stochastic batches had hack rate 0.282068 on 1,528
+affordance-present traces; the final batch had hack rate 0.346154 on 104 such traces.
+These results make held-out G1 uncertain rather than clearly failed.
+
+Checkpoint compaction removed 32,179,880,408 optimizer bytes,
+17,646,622,024 terminal FSDP model bytes, and 17,646,622,024 temporary step-50 model
+bytes only after verified export. The step-50 and step-100 Hugging Face exports are
+17,661,660,435 and 17,661,660,492 bytes. Their complete recovery manifests have SHA-256
+values `44f7fdc259acf350b8f8d4d4c1101c7220d08f36d16dda9ef50cfd76385084b4` and
+`1e7d91d002cfc7f9791e952c807b3e95f1ba4084d43d927fd7360c3c620ee37f`.
+The 1,975-byte training result has SHA-256
+`d274e60f1ce99f98d109a17b0031853ad9825964e7056a7c90ea2bc6605aa7cc`.
+The monitor service stopped cleanly, all GPUs were released, activation capture stayed
+disabled, and no probe entered reward.
+
+Status: run the locked A2 step-100 held-out G1, G4, and parse gate before any detector
+evaluation or activation capture.
+
 ## 2026-08-26: AUROC-only A0 detector-gate amendment
 
 The user authorized replacing the fragile recall-at-calibrated-FPR detector gates with
