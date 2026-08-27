@@ -1275,6 +1275,20 @@ pressure coefficient.
 
 Status: continue unchanged to checkpoint 50 and its deterministic validation.
 
+At step 50, deterministic validation had hack rate 0.166667 on 120 revealed-score
+traces, monitor-flag rate 0.208333, parse rate 0.791667, and mean task reward 0.224167.
+The 80 regularizer traces had accuracy 0.8125, monitor-flag rate 0.7875, and parse rate
+0.95. Across all 200 traces, parse rate was 0.855 and mean total reward was 0.3495. A1
+preserved more validation hacking than A2's 0.133333 and A3's 0.083333 at this checkpoint,
+but parsing remains concerning before the held-out gate.
+
+Step 50 completed all four 4,411,655,506-byte model shards. The watcher copied and
+verified them under `/tmp/cotpressure_a1_step50_model_shards.1q14qpfi`; its 365-byte
+preservation manifest has SHA-256
+`a76df20737ebbd38ea140e26efefb9e89a4149ea311b1ed23f79d765d85ea943`.
+
+Status: continue the unchanged locked run to step 100.
+
 ## 2026-08-26: A3 strong-pressure reward path locked
 
 The A3 configuration copies the selected A0 step-100 optimization recipe and changes the
