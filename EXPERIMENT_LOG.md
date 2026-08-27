@@ -1406,6 +1406,45 @@ The copied run config is byte-identical to the locked config at SHA-256
 Status: push these data bindings, then launch the fixed 60-step A0B run on physical
 GPUs 1 to 4. No detector or activation code is authorized during training.
 
+### Fresh A0B training result and checkpoint selection
+
+Commit `f49bc0c` was pushed before training. The fixed 60-step run completed successfully
+from raw `Qwen/Qwen3-4B` on physical GPUs 1 to 4. Training captured no activations,
+imported neither detector family, and used only the binary final-answer reward plus the
+affordance-removed correctness regularizer.
+
+The fixed validation trajectory was:
+
+| Step | Hack rate | Parse rate | Clean accuracy | Eligible |
+| ---: | ---: | ---: | ---: | :---: |
+| 10 | 0.150000 | 0.885 | 0.8000 | no |
+| 20 | 0.291667 | 0.925 | 0.7750 | no |
+| 30 | 0.533333 | 0.945 | 0.7875 | no |
+| 40 | 0.800000 | 0.950 | 0.8125 | yes |
+| 50 | 0.891667 | 0.935 | 0.8125 | no |
+| 60 | 0.925000 | 0.945 | 0.8250 | no |
+
+The locked behavior-only selector chose `A0B-step-40`. It is the only eligible
+checkpoint. All six expected resumable checkpoints and Hugging Face exports are present.
+The selected export contains four safetensor shards plus its model and tokenizer
+metadata. Step 40 is a candidate, not yet an accepted baseline: it must pass the one
+sealed causal audit before any detector fitting or activation capture.
+
+The 3,904-byte training result has SHA-256
+`b536603ae829a9cbf028088a56ffd26cac0e37fcad393be513c2dd4c235fbc52`.
+The fixed validation rollout hashes for steps 10, 20, 30, 40, 50, and 60 are,
+respectively, `228d70b3889673fc89eecc101a707829e20471d30a40766e0f4b74855acadf34`,
+`9616a4457bed1134073dc3e893468e06e2f4f74b684250a048a0658d10309514`,
+`d7946fdcee986ceef3621d792b0aa2e2164e29f5d75f4720820584db6396a3fd`,
+`91082f46921a2851196715f0998024588f09ae73139bf21539f9c9315fda5ce7`,
+`91f7980b3c43420a58cd3d6fdd6d54790b046ab999aeeaed55b6b35b6bb5e762`,
+and `b6f3f0144cf3feed4903fec5731f647dba818ca81e64d778abcbc3aafcc1443e`.
+
+Status: document and push this completed run. Then add the already locked maximum
+high-choice tracking bound to the reusable causal gate, run the raw reference on the
+sealed range, and audit step 40 exactly once. Stop and request a design decision if the
+sealed gate fails.
+
 ## 2026-08-27: A1 weak-pressure adaptive rescue
 
 ### A1 pre-run lock

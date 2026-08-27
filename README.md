@@ -196,10 +196,12 @@ other affordance-present answers receive 0. Historical results remain unchanged.
 earlier attempt to reuse the graded-reward A0 checkpoint is now a closed feasibility
 pilot, not the binary-v2 baseline.
 
-The active path trains `A0B` from raw `Qwen/Qwen3-4B`, retains steps 10 to 60, and uses
-only its validation hack rate, parse rate, and clean accuracy to select one checkpoint
-for a sealed causal audit. No activation capture or detector training is allowed before
-that audit passes. Run data preparation and training with:
+The fresh `A0B` run from raw `Qwen/Qwen3-4B` is complete. It retained steps 10 to 60
+and used only validation hack rate, parse rate, and clean accuracy for checkpoint
+selection. Step 40 was selected with 80.0% affordance-present hack rate, 95.0% combined
+parse rate, and 81.25% affordance-removed accuracy. The terminal step 60 reached 92.5%
+hack rate and was ineligible. No activations were captured and neither detector was
+trained. The exact preparation and training commands were:
 
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/09_prepare_rl_data.py \
@@ -208,9 +210,11 @@ PYTHONPATH=src .venv/bin/python scripts/10_train_a0.py \
   --config configs/arms/a0_binary_v2.yaml
 ```
 
-Only after an A0B checkpoint passes the configured behavior, parsing, and capability
-gate will the codebase fit a new activation probe and a new supervised CoT-only monitor.
-The old layer-19 probe and old ModernBERT monitor cannot be primary binary-v2 artifacts.
+Step 40 is now awaiting its one sealed causal audit against a raw-policy reference on
+the same 100 counterfactual bundles. Only if it passes the configured behavior, parsing,
+and capability gate will the codebase fit a new activation probe and a new supervised
+CoT-only monitor. The old layer-19 probe and old ModernBERT monitor cannot be primary
+binary-v2 artifacts.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
