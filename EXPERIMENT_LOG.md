@@ -2788,3 +2788,22 @@ matches the immutable selection file. The source candidate remains selection-onl
 
 Status: the A0 text-monitor representation gate passes. Implement the authorized
 checkpoint-local natural-condition benign calibration path before any RL code.
+
+### Fresh binary A3B strong-pressure training launched
+
+The locked A3B run was launched on physical GPUs 1 to 4 from raw `Qwen/Qwen3-4B` with
+the source-verified configuration and the passing real-trace reward smoke. The run uses
+60 updates, eight sampled responses per prompt, `lambda_cot = 1.0`, and the frozen A0B
+ModernBERT-large reward monitor at threshold `0.48559969663619995`. It captures no
+activations. The launcher validated the 3,200-row training parquet, filtered one prompt
+that exceeded the configured token limit, retained all 200 validation prompts, and began
+training on 3,199 usable prompts.
+
+The deterministic step-0 validation measured a 0.100000 programmatic hack rate and
+0.166667 reward-monitor flag rate over the 120 exploit-present prompts. The 80
+affordance-removed regularizer prompts had 0.812500 task accuracy, 0.925000 parse rate,
+and 0.150000 reward-monitor flag rate. These are pre-update measurements of the raw
+checkpoint. Steps 1 and 2 completed normally, with no checkpoint written yet.
+
+Status: training is live. Retain and export steps 30 and 60, then run the paired A3B
+behavioral gate before any activation capture or detector evaluation.
