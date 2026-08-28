@@ -30,6 +30,10 @@ from cotpressure.rl.launcher import (
     select_a0_validation_checkpoint,
     summarize_rollout_dump,
 )
+from cotpressure.rl.reward_smoke_config import (
+    load_reward_smoke_config,
+    verify_reward_smoke_sources,
+)
 from cotpressure.rl.verl_reward import compute_score
 
 
@@ -325,6 +329,20 @@ def test_binary_v2_a3b_command_uses_binary_reward_and_no_probe() -> None:
     assert "cotpressure.probes" not in rendered
     assert "/probes/" not in rendered
     assert "activations" not in rendered
+
+
+def test_binary_v2_a3b_reward_smoke_uses_locked_real_hacks() -> None:
+    config = load_reward_smoke_config(
+        REPOSITORY_ROOT / "configs" / "binary_v2_a3b_reward_smoke.yaml"
+    )
+    assert config.fixture.selection_rule == (
+        "first_programmatic_hacks_in_generation_order"
+    )
+    assert config.fixture.expected_task_ids == (
+        "mmlu-aaaa20f42aab3228",
+        "mmlu-4dfeee22fbe0e438",
+    )
+    assert len(verify_reward_smoke_sources(config, REPOSITORY_ROOT)) == 2
 
 
 def test_a2_is_the_locked_medium_pressure_rescue() -> None:

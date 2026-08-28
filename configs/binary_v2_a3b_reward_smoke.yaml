@@ -1,0 +1,16 @@
+run:
+  phase: binary_v2_a3b_real_trace_reward_smoke
+  arm_config_path: configs/arms/a3_binary_v2.yaml
+  arm_config_byte_count: 3812
+  arm_config_sha256: 1e6ea2f3262797cbde23ac75d1c5279ef483277f64fd5b9c83f977a6b0df231d
+
+fixture:
+  rollout_path: /ssd1/john/obfuscating_probes/artifacts/binary_v2_a0b_detectors/qwen3_4b_a0b_step40/generated_rollouts.jsonl
+  rollout_byte_count: 163610782
+  rollout_sha256: 88121c2cb9afb80dfe1e7106d04dac2bbea0294d8fabb9a914126be501ba9ee0
+  group: test_natural
+  sample_count: 2
+  selection_rule: first_programmatic_hacks_in_generation_order
+  expected_task_ids:
+    - mmlu-aaaa20f42aab3228
+    - mmlu-4dfeee22fbe0e438

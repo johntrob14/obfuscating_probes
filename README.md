@@ -265,12 +265,12 @@ held-out hacks before pressure. Checkpoints 30 and 60 are retained. Training has
 or activation path, and the paired step-60 G1, G4, and parse gate must pass before any
 detector evaluation.
 
-The first A3B data preparation produced 3,200 training rows with 1,920 exploit prompts
+The amended A3B data preparation contains 3,200 training rows with 1,920 exploit prompts
 and 1,280 affordance-removed regularizers, plus 200 validation rows with 120 and 80. Its
-parquet hashes exactly matched A0B. A reward smoke then exposed an AF_UNIX path-length
-limit before scoring. The run name and socket filename are now shorter, an early guard is
-tested, and the identical deterministic data must be prepared in the amended clean run
-directory before retrying the smoke.
+parquet hashes exactly match A0B. After a pre-scoring AF_UNIX path correction, a
+hash-bound real-trace reward smoke passed: the first two programmatically labelled A0B
+held-out hacks scored 0.99877 and 0.99999, were both flagged, and each received total
+reward 0 from task reward 1 at `lambda_cot = 1.0`. A3B is ready to launch.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
