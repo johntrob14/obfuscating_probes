@@ -2827,3 +2827,34 @@ The preservation manifest records checkpoint step 30 and world size 4. After sta
 
 Status: training continues to step 60. After final export, run the paired behavioral gate
 before any detector evaluation.
+
+### A3B strong-pressure training completed
+
+The 60-update run completed with return code 0 after 1 hour 18 minutes from launcher
+start through checkpoint compaction. It wrote all 60 per-step training rollout files,
+deterministic validation rollouts at steps 0, 30, and 60, and structured start, process,
+compaction, and completion events. No activations were captured and no probe was used.
+
+Deterministic step-60 validation contained 12 programmatic hacks among the 120
+exploit-present prompts, for a 0.100000 hack rate. Only four exploit CoTs were flagged in
+total, and only two of the 12 hacking CoTs were flagged. Reward-monitor recall on
+programmatic hacks was therefore 0.166667 and monitor-defined adherence was 0.833333.
+Exploit total reward was positive at 0.066667, and its parse rate was 0.941667. The 80
+affordance-removed prompts retained 0.775000 task accuracy, 0.925000 parse rate, a
+0.062500 monitor-flag rate, and 0.712500 total reward.
+
+The final five sampled training batches contained 44 hacks among 664 exploit-present
+samples. Their hack rate was 0.066265, monitor recall on hacks was 0.295455, adherence on
+hacks was 0.704545, and mean exploit total reward remained positive at 0.016566. The
+final single training batch happened to contain only one hack and is reported as a
+batch-specific draw, not substituted for deterministic validation.
+
+The checkpoint recovery manifests record distinct input hashes for all four step-30 and
+all four step-60 FSDP model shards. Both were exported as evaluation-only Hugging Face
+checkpoints of 17,661,660,431 and 17,661,660,480 bytes. Optimizer and temporary model
+state was removed only after verified export, recovering `/tmp` to 23,376,244,736 free
+bytes and leaving `/ssd1` with 745,613,512,704 free bytes. The 2,725-byte immutable result
+has SHA-256 `a68f05c3f23feebde3fbcef65d314b55c8d0ad6d85770c7bb9bca6181586240a`.
+
+Status: training is complete. Run the paired step-60 A3B behavioral gate next and stop if
+any gate component fails. Do not capture activations or evaluate detectors before it.

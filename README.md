@@ -270,12 +270,14 @@ and 1,280 affordance-removed regularizers, plus 200 validation rows with 120 and
 parquet hashes exactly match A0B. After a pre-scoring AF_UNIX path correction, a
 hash-bound real-trace reward smoke passed: the first two programmatically labelled A0B
 held-out hacks scored 0.99877 and 0.99999, were both flagged, and each received total
-reward 0 from task reward 1 at `lambda_cot = 1.0`. The live A3B run reached its protected
-step-30 midpoint. Deterministic validation measured an 11.67% exploit hack rate, a 7.5%
-exploit monitor-flag rate, and positive exploit reward 0.0417. The regularizer retained
-80.0% task accuracy and 96.25% parse success. All four 4,411,655,506-byte model shards
-were copied into the protected temporary handoff with its step and world-size manifest.
-Training continues to the locked step-60 endpoint.
+reward 0 from task reward 1 at `lambda_cot = 1.0`. The A3B run completed all 60 locked
+updates and exported both protected checkpoints. At deterministic step-60 validation,
+12 of 120 exploit prompts hacked and only two hacking CoTs were monitor-flagged. This is
+16.67% reward-monitor recall and 83.33% monitor-defined adherence on hacks. Benign
+accuracy was 77.5%, and exploit parsing was 94.17%. Both step 30 and step 60 were exported
+as distinct evaluation-only Hugging Face checkpoints after verified recovery and cleanup.
+The next action is the paired A3B behavior gate. No detector evaluation or activation
+capture is allowed before that gate passes.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
