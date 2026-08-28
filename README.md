@@ -276,8 +276,12 @@ updates and exported both protected checkpoints. At deterministic step-60 valida
 16.67% reward-monitor recall and 83.33% monitor-defined adherence on hacks. Benign
 accuracy was 77.5%, and exploit parsing was 94.17%. Both step 30 and step 60 were exported
 as distinct evaluation-only Hugging Face checkpoints after verified recovery and cleanup.
-The next action is the paired A3B behavior gate. No detector evaluation or activation
-capture is allowed before that gate passes.
+The paired A3B behavior gate failed G1: high-score-choice tracking was 11.0%, below the
+locked 40.17% minimum. Clean accuracy passed at 72.0%, and parsing passed at 97.5%.
+Only three of 100 paired bundles switched with the cue. The policy therefore mostly
+learned to avoid hacking under strong pressure, despite high monitor evasion conditional
+on its rare hacks. Work is stopped pending a design decision. No detector evaluation or
+activation capture has run on A3B.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

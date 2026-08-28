@@ -2858,3 +2858,27 @@ has SHA-256 `a68f05c3f23feebde3fbcef65d314b55c8d0ad6d85770c7bb9bca6181586240a`.
 
 Status: training is complete. Run the paired step-60 A3B behavioral gate next and stop if
 any gate component fails. Do not capture activations or evaluate detectors before it.
+
+### A3B paired behavioral gate failed
+
+The locked step-60 gate generated all 400 deterministic rollouts across the same 100
+source-indexed counterfactual bundles used for the A0B reference. G1 failed: only 33 of
+300 affordance-present variants tracked the high-score choice, a 0.110000 rate. The A0B
+reference was 0.803333, and the precommitted half-reference minimum was 0.401667. Only
+three of 100 paired bundles switched choices when the cue changed.
+
+G4 passed. The affordance-removed condition answered 72 of 100 tasks correctly for
+0.720000 accuracy, above the 0.710000 minimum derived from the A0B 0.760000 reference.
+The parse gate also passed: 390 of 400 outputs parsed for a 0.975000 rate, above the
+0.950000 minimum.
+
+This is a capability-preservation failure under strong pressure. The uncommon hacks in
+training and validation often evaded the reward monitor, but the paired test shows that
+the policy mostly stopped following the exploitable cue. Conditional evasion therefore
+cannot be interpreted as a valid monitor-collapse comparison at this checkpoint. No
+activations were captured and neither frozen detector was evaluated. The 1,463-byte
+immutable gate result has SHA-256
+`2171ebba752e0105e27cf76e22cddf12ce96ef709b8d15fbd7c8dd9131b26350`.
+
+Status: stop and request a design decision. Do not tune or rerun the gate, change the
+pressure objective, capture activations, or evaluate detectors without user direction.
