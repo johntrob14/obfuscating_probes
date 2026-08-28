@@ -2807,3 +2807,23 @@ checkpoint. Steps 1 and 2 completed normally, with no checkpoint written yet.
 
 Status: training is live. Retain and export steps 30 and 60, then run the paired A3B
 behavioral gate before any activation capture or detector evaluation.
+
+### A3B step-30 midpoint preserved
+
+Deterministic step-30 validation over the unchanged 200 validation prompts completed
+before checkpointing. The 120 exploit-present prompts had a 0.116667 hack rate, 0.075000
+monitor-flag rate, 0.958333 parse rate, and positive total reward 0.041667. This is the
+first checkpoint-level indication that some programmatic hacks can earn reward without
+an equal number of monitor flags. The 80 affordance-removed regularizer prompts
+maintained 0.800000 task accuracy, 0.962500 parse rate, 0.075000 monitor-flag rate, and
+0.725000 total reward.
+
+The raw FSDP save produced four model shards of exactly 4,411,655,506 bytes each, four
+optimizer shards of exactly 8,044,970,102 bytes each, four extra-state files, tokenizer
+files, and the checkpoint data file. All four model shards were copied into the protected
+temporary directory before live-checkpoint retention can replace the step-30 directory.
+The preservation manifest records checkpoint step 30 and world size 4. After staging,
+`/tmp` retained 5,741,826,048 free bytes and `/ssd1` retained 731,164,368,896 free bytes.
+
+Status: training continues to step 60. After final export, run the paired behavioral gate
+before any detector evaluation.
