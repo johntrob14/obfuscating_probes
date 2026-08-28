@@ -235,7 +235,8 @@ The fresh supervised CoT-only sweep is complete. ModernBERT-large seed 1735 won 
 validation AUROC at 0.990248, with diagnostic recall 0.960 at achieved FPR 0.028. It used
 the same 2,000 balanced fit and 500 balanced validation records, never received
 final-answer text, and used final answers only for programmatic labels. The distinct
-selected primary artifact is frozen. Held-out A0B evaluation remains unopened.
+selected primary artifact is frozen. Before evaluation capture, held-out A0B detector
+scores remained unopened.
 
 The held-out evaluator is now locked before opening that test. It has only capture and
 score stages and cannot refit either classifier. It will capture frozen layer 19 for the
@@ -243,6 +244,12 @@ existing 1,000 affordance-removed controls and 400 natural tests, then compare t
 linear probe with the frozen ModernBERT-large CoT-only monitor. Both must have test AUROC
 at least 0.90 and be within 0.10 AUROC of one another. Independently calibrated 1%, 3%,
 5%, and 10% operating points remain mandatory diagnostics, with no recall gate.
+
+The locked evaluation-only capture is complete for all 1,400 records. It contains 350
+contiguous four-rollout shards, 988,025 full-trace token positions, frozen layer 19 only,
+hidden size 2,560, stride 1, and fp16 storage. A no-op rerun revalidated exact task order
+without loading the policy model. Neither frozen detector has yet been scored on this
+population.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

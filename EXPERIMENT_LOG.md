@@ -1232,6 +1232,21 @@ result exists.
 Status: commit and push the locked evaluator, then capture the 1,400 evaluation traces
 and score both unchanged classifiers. Stop if the AUROC-only baseline gate fails.
 
+### Fresh A0B held-out activation capture completed
+
+The evaluation-only capture completed for all 1,400 precommitted rollouts. It wrote 350
+contiguous four-rollout shards containing 988,025 token positions. Every activation has
+fp16 per-position shape `[1, 2560]`, layer list `[19]`, and token stride 1. All 1,400 task
+IDs are unique, every data file is present, and the activation directory occupies
+5,085,359,503 bytes including index metadata.
+
+A second capture invocation reverified the locked source hashes, exact rollout task-ID
+order, contiguous shard indices, and data-file presence. It exited complete without
+loading the policy model or writing another shard. Classifier scoring remains unopened.
+
+Status: push the capture record, then score both unchanged frozen classifiers once. Stop
+and request a design decision if the AUROC-only gate fails.
+
 ## 2026-08-27: Binary-MMLU v2 adaptive follow-up authorized
 
 The user authorized retaining MMLU as the cheap synthetic carrier task while replacing
