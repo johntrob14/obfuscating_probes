@@ -38,7 +38,8 @@ class IntermediateCheckpointPreserver:
         self._temporary_directory = Path(
             tempfile.mkdtemp(
                 prefix=(
-                    f"cotpressure_{config.run.arm_id.lower()}_step50_model_shards."
+                    f"cotpressure_{config.run.arm_id.lower()}_step{self._step}_"
+                    "model_shards."
                 ),
                 dir=retention.temporary_root,
             )
@@ -46,7 +47,10 @@ class IntermediateCheckpointPreserver:
         self._stop_event = threading.Event()
         self._thread = threading.Thread(
             target=self._run,
-            name=f"{config.run.arm_id.lower()}-step50-checkpoint-preserver",
+            name=(
+                f"{config.run.arm_id.lower()}-step{self._step}-"
+                "checkpoint-preserver"
+            ),
         )
         self._error: BaseException | None = None
         self._complete = False
@@ -62,7 +66,9 @@ class IntermediateCheckpointPreserver:
                 "Pressure checkpoint preservation failed"
             ) from self._error
         if require_complete and not self._complete:
-            raise RuntimeError("Pressure step-50 checkpoint was not preserved")
+            raise RuntimeError(
+                f"Pressure step-{self._step} checkpoint was not preserved"
+            )
         if self._complete:
             return self._temporary_directory
         self._temporary_directory.rmdir()
@@ -90,7 +96,9 @@ class IntermediateCheckpointPreserver:
         ]
         missing = [path for path in shard_paths if not path.is_file()]
         if missing:
-            raise RuntimeError(f"Step-50 model shards are missing: {missing}")
+            raise RuntimeError(
+                f"Step-{self._step} model shards are missing: {missing}"
+            )
         for path in shard_paths:
             shutil.copy2(path, self._temporary_directory / path.name)
         _write_json(

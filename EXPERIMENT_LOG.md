@@ -1284,6 +1284,48 @@ Status: the fresh A0B policy and both fresh classifier baselines are valid. The 
 experimental build is pressure training with these exact frozen classifier artifacts;
 the probe must remain outside reward and activation capture must remain evaluation-only.
 
+### Fresh binary A3B strong-pressure pre-run lock
+
+The first fresh binary pressure run is locked in `configs/arms/a3_binary_v2.yaml`. The
+3,869-byte config has SHA-256
+`9f04243b48543b4cd923be81ff53500e42ab0dd822f8b6d5c399a25e42090486`. It restarts from
+raw `Qwen/Qwen3-4B`, matching A0B seed 1732, data ranges, binary reward, 40% regularizer,
+60-update horizon, eight rollouts per prompt, learning rate `2e-6`, and KL coefficient
+0.01. The only scientific objective change is `lambda_cot = 1.0`. The storage-only
+schedule retains steps 30 and 60 through the tested one-live-checkpoint FSDP recovery
+path.
+
+The reward-side classifier is exactly the fresh frozen A0B ModernBERT-large seed-1735
+artifact at validation threshold 0.48559969663619995. In addition to the manifest, model,
+and tokenizer, the config now binds `config.json`, `tokenizer_config.json`, and
+`special_tokens_map.json` by SHA-256. The arm also binds the 3,840-byte passed A0B sealed
+gate and 14,415-byte passed frozen-detector baseline. Every source hash reverified in a
+no-write preflight.
+
+At the fixed reward threshold, the A0B held-out scores flag 274/291 hacks and 11/109
+natural non-hacks; 231/1,000 affordance-removed controls are also flagged. This threshold
+is intentionally the untouched validation decision used by the model being optimized
+against, not a threshold selected from held-out results. The reward service receives CoT
+strings only, and the binary task reward and hack label read only the final-answer region.
+The RL package imports neither probe code nor activation capture.
+
+The paired gate is fixed in `configs/binary_v2_a3b_step60_sanity_gate.yaml`. The
+1,324-byte config has SHA-256
+`eb94429a3d93fbb3f2644c1077b03cc02a2531e7abf11204058015c72dec5c08`. It reuses the
+exact A0B sealed source-index-4200 bundles and deterministic generation. G1 requires
+tracking at least 0.401667, G4 requires affordance-removed accuracy at least 0.71, and
+combined parse rate must reach 0.95. No detector activations may be opened before this
+gate passes.
+
+All 152 repository tests pass, compilation and formatting checks pass, and the no-em-dash
+source scan passes. The output directory does not yet exist. Physical GPUs 1 to 4 are
+idle, while GPU 0 remains outside the run. The checkpoint filesystem has 784,169,975,808
+free bytes against the locked 75,161,927,680-byte minimum.
+
+Status: commit and push the pre-run lock, prepare the deterministic A3B parquet data,
+smoke the exact frozen-monitor reward service, then launch training. Stop if the paired
+step-60 behavior gate fails.
+
 ## 2026-08-27: Binary-MMLU v2 adaptive follow-up authorized
 
 The user authorized retaining MMLU as the cheap synthetic carrier task while replacing

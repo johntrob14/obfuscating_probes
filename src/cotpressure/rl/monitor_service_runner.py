@@ -63,6 +63,16 @@ def run_cot_monitor_service(
     ]
     if monitor.use_bfloat16:
         command.append("--use-bfloat16")
+    for argument, digest in (
+        ("--model-config-sha256", monitor.model_config_sha256),
+        ("--tokenizer-config-sha256", monitor.tokenizer_config_sha256),
+        (
+            "--special-tokens-map-sha256",
+            monitor.special_tokens_map_sha256,
+        ),
+    ):
+        if digest is not None:
+            command.extend((argument, digest))
     _write_json(command_path, {"argv": command})
     service_environment = base_environment.copy()
     service_environment["CUDA_VISIBLE_DEVICES"] = str(monitor.visible_gpu_index)

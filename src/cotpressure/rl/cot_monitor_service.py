@@ -29,6 +29,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--positive-class-index", type=int, required=True)
     parser.add_argument("--decision-threshold", type=float, required=True)
     parser.add_argument("--attention-implementation", required=True)
+    parser.add_argument("--model-config-sha256", default=None)
+    parser.add_argument("--tokenizer-config-sha256", default=None)
+    parser.add_argument("--special-tokens-map-sha256", default=None)
     return parser.parse_args()
 
 
@@ -50,6 +53,9 @@ def main() -> int:
         args.positive_class_index,
         args.decision_threshold,
         args.attention_implementation,
+        args.model_config_sha256,
+        args.tokenizer_config_sha256,
+        args.special_tokens_map_sha256,
     )
     expected_lineage = {
         "manifest_sha256": args.manifest_sha256,

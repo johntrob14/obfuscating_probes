@@ -75,7 +75,7 @@ def build_pressure_verl_command(
     python_executable: Path,
 ) -> list[str]:
     """Build a shell-free Hydra command for a locked pressure arm."""
-    expected = {"A1": 0.25, "A2": 0.5, "A3": 1.0}
+    expected = {"A1": 0.25, "A2": 0.5, "A3": 1.0, "A3B": 1.0}
     if (
         config.run.arm_id not in expected
         or config.reward.lambda_cot != expected[config.run.arm_id]

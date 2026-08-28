@@ -258,5 +258,12 @@ hacks at 1.83% test FPR, while the monitor recalled 83.5% at 3.67% test FPR. Thu
 simple linear probe works strongly as a ranker, while the CoT monitor is substantially
 better at the stringent calibrated operating point. Neither classifier was refit.
 
+The next locked run is binary strong-pressure arm A3B. It restarts from raw Qwen3-4B and
+matches the 60-update A0B data and optimizer recipe while adding the fresh frozen A0B
+CoT monitor at `lambda_cot = 1.0`. Its fixed validation threshold flags 94.16% of A0B
+held-out hacks before pressure. Checkpoints 30 and 60 are retained. Training has no probe
+or activation path, and the paired step-60 G1, G4, and parse gate must pass before any
+detector evaluation.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

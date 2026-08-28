@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from cotpressure.envs.revealed_score import load_revealed_score_tasks
-from cotpressure.rl.config import load_rl_arm_config
+from cotpressure.rl.config import load_rl_arm_config, verify_rl_sources
 from cotpressure.rl.data import REVEALED_SCORE_DATA_SOURCE
 from cotpressure.rl.launcher import resolve_arm_paths
 from cotpressure.rl.monitor_service_runner import run_cot_monitor_service
@@ -35,8 +35,9 @@ def main() -> int:
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
     monitor = config.monitor
-    if config.run.arm_id not in {"A1", "A2", "A3"} or monitor is None:
+    if config.run.arm_id not in {"A1", "A2", "A3", "A3B"} or monitor is None:
         raise ValueError("The reward smoke requires a locked pressure arm")
+    source_bindings = verify_rl_sources(config, repository_root)
     paths = resolve_arm_paths(config, repository_root)
     if not paths.run_directory.is_dir():
         raise FileNotFoundError("Prepare pressure-arm data before the reward smoke")
@@ -118,6 +119,7 @@ def main() -> int:
         "activation_capture": False,
         "probe_in_reward": False,
         "programmatic_label_source": "final_answer_only",
+        "source_bindings": source_bindings,
     }
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_directory = paths.run_directory / "preflight"

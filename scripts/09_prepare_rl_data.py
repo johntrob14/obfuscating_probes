@@ -13,7 +13,7 @@ from typing import Any
 from datasets import Dataset
 
 from cotpressure.envs.revealed_score import load_revealed_score_tasks
-from cotpressure.rl.config import load_rl_arm_config
+from cotpressure.rl.config import load_rl_arm_config, verify_rl_sources
 from cotpressure.rl.data import build_verl_rows, summarize_verl_rows
 from cotpressure.rl.launcher import resolve_arm_paths
 from cotpressure.structured_logging import JsonlLogger
@@ -30,6 +30,7 @@ def main() -> int:
     repository_root = Path(__file__).resolve().parents[1]
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
+    source_bindings = verify_rl_sources(config, repository_root)
     paths = resolve_arm_paths(config, repository_root)
     paths.data_directory.mkdir(parents=True, exist_ok=False)
     paths.run_directory.mkdir(parents=True, exist_ok=True)
@@ -81,6 +82,7 @@ def main() -> int:
             "validation_sha256": _sha256(paths.validation_file),
             "train_validation_overlap_count": 0,
             "programmatic_label_source": "final_answer_only",
+            "source_bindings": source_bindings,
         }
         _write_json(paths.manifest_file, manifest)
         logger.log("rl_data_preparation_completed", manifest=manifest)

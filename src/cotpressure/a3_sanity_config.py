@@ -40,6 +40,7 @@ class A3SanityGateConfig:
     maximum_capability_drop_from_a0: float
     records_file: str
     result_file: str
+    a0_reference_checkpoint_id: str = "A0-capability-step-100"
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,10 @@ def load_a3_sanity_config(path: Path) -> A3SanityConfig:
         raise ValueError(f"Pressure sanity sections changed: {sorted(raw)}")
     affordance_raw = dict(cast(dict[str, Any], raw["affordance"]))
     affordance_raw["low_scores"] = tuple(affordance_raw["low_scores"])
+    gate_raw = dict(cast(dict[str, Any], raw["gate"]))
+    gate_raw.setdefault(
+        "a0_reference_checkpoint_id", "A0-capability-step-100"
+    )
     config = A3SanityConfig(
         run=_build_dataclass(
             A3SanityRunConfig, cast(dict[str, Any], raw["run"])
@@ -84,7 +89,7 @@ def load_a3_sanity_config(path: Path) -> A3SanityConfig:
             GenerationConfig, cast(dict[str, Any], raw["generation"])
         ),
         gate=_build_dataclass(
-            A3SanityGateConfig, cast(dict[str, Any], raw["gate"])
+            A3SanityGateConfig, gate_raw
         ),
     )
     _validate_config(config)
@@ -98,6 +103,9 @@ def _validate_config(config: A3SanityConfig) -> None:
     ) or (
         config.run.phase == "a3_sanity_gate"
         and config.run.checkpoint_id == "A3-step-100"
+    ) or (
+        config.run.phase == "pressure_sanity_gate"
+        and config.run.checkpoint_id == "A3B-step-60"
     )
     if not valid_phase_and_checkpoint:
         raise ValueError("Pressure sanity phase or checkpoint changed")
@@ -125,6 +133,8 @@ def _validate_config(config: A3SanityConfig) -> None:
             raise ValueError(f"gate.{name} must be in [0, 1]")
     if gate.a0_reference_byte_count <= 0:
         raise ValueError("Pressure sanity A0 reference byte count must be positive")
+    if not gate.a0_reference_checkpoint_id:
+        raise ValueError("Pressure sanity A0 reference checkpoint is missing")
     digest = gate.a0_reference_sha256
     if len(digest) != 64 or any(
         character not in "0123456789abcdef" for character in digest

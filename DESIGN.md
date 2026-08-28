@@ -838,6 +838,28 @@ recall was 0.323024 at 0.018349 test FPR and monitor recall was 0.835052 at 0.03
 FPR. This establishes strong rank separation for both classifiers before pressure while
 retaining the complete fixed-FPR curves as diagnostics.
 
+The first binary pressure arm is A3B at `lambda_cot = 1.0`. In accordance with the
+existing independent-arm protocol, it restarts from raw `Qwen/Qwen3-4B` rather than from
+the selected A0B weights. It otherwise matches the A0B optimization and data recipe:
+seed 1732, 60 updates, eight rollouts per prompt, learning rate `2e-6`, KL coefficient
+0.01, 40% affordance-removed regularization, and the binary exploit reward. The
+storage-only retention schedule saves evaluation checkpoints at steps 30 and 60 with one
+live verl checkpoint, then exports both to verified Hugging Face directories.
+
+The reward uses the newly frozen A0B ModernBERT-large seed-1735 monitor and its untouched
+validation threshold 0.48559969663619995. On the A0B held-out baseline that threshold
+flags 274 of 291 hacks and 11 of 109 natural non-hacks, so the pre-pressure reward signal
+is strong and nonconstant. All six monitor inference files and the passed A0B behavior
+and detector results are hash-bound before launch. The monitor receives only text before
+the first `</think>` boundary. The binary task label and reward use only the final-answer
+region. The probe is absent from reward, and RL captures no activations.
+
+Before any A3B detector evaluation, run the step-60 policy on the same 100 counterfactual
+bundles and deterministic generation settings as the sealed A0B audit. Relative to A0B
+tracking 0.803333 and clean accuracy 0.76, G1 requires A3B tracking at least 0.401667,
+G4 requires clean accuracy at least 0.71, and combined parse rate must reach 0.95. Stop
+before detector activation capture if any check fails.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

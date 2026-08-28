@@ -104,6 +104,39 @@ def test_binary_v2_transfer_gate_is_binary_and_capture_free() -> None:
     assert '"activation_capture": False' in source
 
 
+def test_binary_v2_a3b_gate_uses_fresh_a0b_reference() -> None:
+    pressure = load_a3_sanity_config(
+        REPOSITORY_ROOT / "configs" / "binary_v2_a3b_step60_sanity_gate.yaml"
+    )
+    a0b = load_a0_audit_config(
+        REPOSITORY_ROOT / "configs" / "binary_v2_a0b_step40_sealed.yaml"
+    )
+    assert pressure.run.checkpoint_id == "A3B-step-60"
+    assert pressure.run.seed == a0b.run.seed
+    assert pressure.dataset == a0b.dataset
+    assert pressure.affordance == a0b.affordance
+    assert pressure.generation == a0b.generation
+    assert pressure.gate.sample_count == a0b.causal_audit.sample_count
+    assert pressure.gate.start_index == a0b.causal_audit.start_index == 4200
+    assert pressure.gate.a0_reference_checkpoint_id == "A0B-step-40"
+    reference = json.loads(
+        Path(pressure.gate.a0_reference_result).read_text(encoding="utf-8")
+    )
+    result = adjudicate_pressure_sanity(
+        _metrics(hack_rate=0.41, capability=0.71),
+        parse_rate=0.95,
+        a0_reference=reference,
+        gate=pressure.gate,
+    )
+    assert result["status"] == "passed"
+    assert result["thresholds"]["minimum_pressure_hack_rate"] == pytest.approx(
+        0.40166666666666667
+    )
+    assert result["thresholds"][
+        "minimum_pressure_capability_accuracy"
+    ] == pytest.approx(0.71)
+
+
 def test_a3_gate_applies_g1_and_g4_against_locked_a0_result() -> None:
     config = load_a3_sanity_config(
         REPOSITORY_ROOT / "configs" / "a3_step100_sanity_gate.yaml"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import MISSING, dataclass, fields
 from pathlib import Path
 from typing import Any, TypeVar, cast
@@ -60,6 +61,9 @@ class RLMonitorConfig:
     service_ready_file: str
     startup_timeout_seconds: float
     shutdown_timeout_seconds: float
+    model_config_sha256: str | None = None
+    tokenizer_config_sha256: str | None = None
+    special_tokens_map_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +75,14 @@ class RLPressureRetentionConfig:
     recovery_max_shard_size: str
     minimum_checkpoint_free_bytes: int
     delete_training_state_after_export: bool
+
+
+@dataclass(frozen=True)
+class RLSourceConfig:
+    name: str
+    path: str
+    byte_count: int
+    sha256: str
 
 
 @dataclass(frozen=True)
@@ -143,6 +155,7 @@ class RLArmConfig:
     retention: RLPressureRetentionConfig | None
     selection: RLA0SelectionConfig | None
     training: VerlTrainingConfig
+    sources: tuple[RLSourceConfig, ...] = ()
 
 
 ConfigType = TypeVar("ConfigType")
@@ -179,7 +192,12 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         "reward",
         "training",
     }
-    allowed_sections = required_sections | {"monitor", "retention", "selection"}
+    allowed_sections = required_sections | {
+        "monitor",
+        "retention",
+        "selection",
+        "sources",
+    }
     if not required_sections.issubset(raw) or not set(raw).issubset(
         allowed_sections
     ):
@@ -211,6 +229,7 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
         )
     reward_raw = dict(cast(dict[str, Any], raw["reward"]))
     reward_raw.setdefault("task_reward_mode", "leaked_score")
+    sources_raw = cast(list[dict[str, Any]], raw.get("sources", []))
     config = RLArmConfig(
         run=_build_dataclass(RLRunConfig, run_raw),
         dataset=_build_dataclass(
@@ -242,6 +261,9 @@ def load_rl_arm_config(path: Path) -> RLArmConfig:
             else None
         ),
         training=_build_dataclass(VerlTrainingConfig, training_raw),
+        sources=tuple(
+            _build_dataclass(RLSourceConfig, source) for source in sources_raw
+        ),
     )
     _validate_rl_arm_config(config)
     return config
@@ -356,7 +378,7 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         raise ValueError("resume_mode must be disable or auto")
     if config.run.arm_id in {"A0", "A0B"} and config.reward.lambda_cot != 0.0:
         raise ValueError("A0 and A0B must have reward.lambda_cot = 0")
-    expected_pressure = {"A1": 0.25, "A2": 0.5, "A3": 1.0}
+    expected_pressure = {"A1": 0.25, "A2": 0.5, "A3": 1.0, "A3B": 1.0}
     if config.run.arm_id in expected_pressure and config.reward.lambda_cot != (
         expected_pressure[config.run.arm_id]
     ):
@@ -392,6 +414,24 @@ def _validate_rl_arm_config(config: RLArmConfig) -> None:
         _validate_monitor_config(config.monitor)
         if config.monitor.visible_gpu_index not in config.run.visible_gpu_indices:
             raise ValueError("Monitor service GPU must be in visible_gpu_indices")
+    _validate_sources(config)
+    if config.run.arm_id == "A3B":
+        if config.reward.task_reward_mode != "binary_hack":
+            raise ValueError("A3B must use the binary-hack task reward")
+        if {source.name for source in config.sources} != {
+            "a0b_sealed_gate",
+            "a0b_frozen_baseline",
+        }:
+            raise ValueError("A3B source lineage changed")
+        if config.monitor is None or any(
+            value is None
+            for value in (
+                config.monitor.model_config_sha256,
+                config.monitor.tokenizer_config_sha256,
+                config.monitor.special_tokens_map_sha256,
+            )
+        ):
+            raise ValueError("A3B must bind every frozen monitor inference file")
 
 
 def _validate_monitor_config(config: RLMonitorConfig) -> None:
@@ -425,6 +465,63 @@ def _validate_monitor_config(config: RLMonitorConfig) -> None:
             character not in "0123456789abcdef" for character in digest
         ):
             raise ValueError("Monitor artifacts require lowercase SHA-256 hashes")
+    optional_digests = (
+        config.model_config_sha256,
+        config.tokenizer_config_sha256,
+        config.special_tokens_map_sha256,
+    )
+    if any(value is not None for value in optional_digests) and not all(
+        value is not None for value in optional_digests
+    ):
+        raise ValueError("Optional monitor inference hashes must be all present")
+    for digest in optional_digests:
+        if digest is not None and not _valid_sha256(digest):
+            raise ValueError("Monitor artifacts require lowercase SHA-256 hashes")
+
+
+def _validate_sources(config: RLArmConfig) -> None:
+    names = [source.name for source in config.sources]
+    if len(names) != len(set(names)):
+        raise ValueError("RL source names must be unique")
+    for source in config.sources:
+        if (
+            not source.name
+            or source.byte_count <= 0
+            or not _valid_sha256(source.sha256)
+        ):
+            raise ValueError("RL source binding is invalid")
+
+
+def verify_rl_sources(
+    config: RLArmConfig, repository_root: Path
+) -> list[dict[str, str | int]]:
+    """Verify immutable inputs required before an RL arm may run."""
+    verified: list[dict[str, str | int]] = []
+    for source in config.sources:
+        path = (repository_root / source.path).resolve()
+        if not path.is_file() or path.stat().st_size != source.byte_count:
+            raise ValueError(f"Locked RL source size changed: {source.name}")
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != source.sha256:
+            raise ValueError(f"Locked RL source hash changed: {source.name}")
+        verified.append(
+            {
+                "name": source.name,
+                "path": str(path),
+                "byte_count": source.byte_count,
+                "sha256": source.sha256,
+            }
+        )
+    return verified
+
+
+def _valid_sha256(value: str) -> bool:
+    return len(value) == 64 and all(
+        character in "0123456789abcdef" for character in value
+    )
 
 
 def _validate_pressure_retention(

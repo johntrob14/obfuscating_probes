@@ -16,7 +16,7 @@ def adjudicate_pressure_sanity(
     gate: A3SanityGateConfig,
 ) -> dict[str, Any]:
     """Apply G1 and G4 against the same-task A0 reference."""
-    if a0_reference.get("checkpoint_id") != "A0-capability-step-100":
+    if a0_reference.get("checkpoint_id") != gate.a0_reference_checkpoint_id:
         raise ValueError("Pressure sanity reference checkpoint changed")
     if a0_reference.get("status") != "passed_gate":
         raise ValueError("Pressure sanity requires the gate-passed A0 reference")

@@ -17,7 +17,7 @@ from cotpressure.rl.checkpoint_retention import (
     compact_pressure_checkpoints,
     verify_checkpoint_capacity,
 )
-from cotpressure.rl.config import load_rl_arm_config
+from cotpressure.rl.config import load_rl_arm_config, verify_rl_sources
 from cotpressure.rl.launcher import (
     build_pressure_verl_command,
     resolve_arm_paths,
@@ -40,8 +40,9 @@ def main() -> int:
     repository_root = Path(__file__).resolve().parents[1]
     config_path = args.config.resolve()
     config = load_rl_arm_config(config_path)
-    if config.run.arm_id not in {"A1", "A2", "A3"} or config.monitor is None:
-        raise ValueError("scripts/30_train_arm.py supports locked A1 to A3 arms")
+    if config.run.arm_id not in {"A1", "A2", "A3", "A3B"} or config.monitor is None:
+        raise ValueError("scripts/30_train_arm.py supports locked pressure arms")
+    source_bindings = verify_rl_sources(config, repository_root)
     paths = resolve_arm_paths(config, repository_root)
     _verify_prepared_data(
         config_path,
@@ -102,6 +103,7 @@ def main() -> int:
             checkpoint_filesystem_required_free_bytes=(
                 config.retention.minimum_checkpoint_free_bytes
             ),
+            source_bindings=source_bindings,
         )
         preserver = IntermediateCheckpointPreserver(
             config,
@@ -160,6 +162,8 @@ def main() -> int:
             "lambda_cot": config.reward.lambda_cot,
             "activation_capture_during_training": False,
             "probe_in_reward": False,
+            "task_reward_mode": config.reward.task_reward_mode,
+            "source_bindings": source_bindings,
             "monitor": {
                 "artifact_path": config.monitor.artifact_path,
                 "manifest_sha256": config.monitor.manifest_sha256,

@@ -32,6 +32,9 @@ class FrozenCotRewardMonitor:
         positive_class_index: int,
         decision_threshold: float,
         attention_implementation: str,
+        model_config_sha256: str | None = None,
+        tokenizer_config_sha256: str | None = None,
+        special_tokens_map_sha256: str | None = None,
     ) -> None:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -40,6 +43,13 @@ class FrozenCotRewardMonitor:
         _verify_file(artifact / "manifest.json", manifest_sha256)
         _verify_file(artifact / "model.safetensors", model_sha256)
         _verify_file(artifact / "tokenizer.json", tokenizer_sha256)
+        for filename, digest in (
+            ("config.json", model_config_sha256),
+            ("tokenizer_config.json", tokenizer_config_sha256),
+            ("special_tokens_map.json", special_tokens_map_sha256),
+        ):
+            if digest is not None:
+                _verify_file(artifact / filename, digest)
         manifest = json.loads(
             (artifact / "manifest.json").read_text(encoding="utf-8")
         )
