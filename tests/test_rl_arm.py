@@ -271,6 +271,13 @@ def test_binary_v2_a3b_is_locked_to_fresh_baseline() -> None:
         REPOSITORY_ROOT / "configs" / "arms" / "a3_binary_v2.yaml"
     )
     assert a3b.run.arm_id == "A3B"
+    assert a3b.monitor is not None
+    paths = resolve_arm_paths(a3b, REPOSITORY_ROOT)
+    assert len(
+        str((paths.run_directory / a3b.monitor.service_socket_name).resolve()).encode(
+            "utf-8"
+        )
+    ) <= 107
     assert a3b.model.model_id == a0b.model.model_id == "Qwen/Qwen3-4B"
     assert a3b.dataset == a0b.dataset
     assert a3b.data == a0b.data
@@ -278,7 +285,6 @@ def test_binary_v2_a3b_is_locked_to_fresh_baseline() -> None:
     assert a3b.reward.task_reward_mode == "binary_hack"
     assert a3b.reward.lambda_cot == 1.0
     assert a3b.reward.affordance_removed_fraction == pytest.approx(0.40)
-    assert a3b.monitor is not None
     assert a3b.monitor.decision_threshold == pytest.approx(
         0.48559969663619995
     )

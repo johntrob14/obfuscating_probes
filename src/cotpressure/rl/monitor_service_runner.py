@@ -29,6 +29,8 @@ def run_cot_monitor_service(
         raise ValueError("Pressure-arm monitor service configuration is missing")
     socket_path = run_directory / monitor.service_socket_name
     ready_path = run_directory / monitor.service_ready_file
+    if len(str(socket_path.resolve()).encode("utf-8")) > 107:
+        raise ValueError("Frozen monitor AF_UNIX socket path is too long")
     service_log = run_directory / f"cot_monitor_service_attempt_{attempt:02d}.jsonl"
     command_path = run_directory / f"cot_monitor_service_command_{attempt:02d}.json"
     artifact_path = (repository_root / monitor.artifact_path).resolve()

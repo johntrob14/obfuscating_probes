@@ -1286,9 +1286,9 @@ the probe must remain outside reward and activation capture must remain evaluati
 
 ### Fresh binary A3B strong-pressure pre-run lock
 
-The first fresh binary pressure run is locked in `configs/arms/a3_binary_v2.yaml`. The
-3,869-byte config has SHA-256
-`9f04243b48543b4cd923be81ff53500e42ab0dd822f8b6d5c399a25e42090486`. It restarts from
+The first fresh binary pressure run is locked in `configs/arms/a3_binary_v2.yaml`. After
+the path-only smoke correction below, the 3,812-byte config has SHA-256
+`1e6ea2f3262797cbde23ac75d1c5279ef483277f64fd5b9c83f977a6b0df231d`. It restarts from
 raw `Qwen/Qwen3-4B`, matching A0B seed 1732, data ranges, binary reward, 40% regularizer,
 60-update horizon, eight rollouts per prompt, learning rate `2e-6`, and KL coefficient
 0.01. The only scientific objective change is `lambda_cot = 1.0`. The storage-only
@@ -1309,9 +1309,9 @@ against, not a threshold selected from held-out results. The reward service rece
 strings only, and the binary task reward and hack label read only the final-answer region.
 The RL package imports neither probe code nor activation capture.
 
-The paired gate is fixed in `configs/binary_v2_a3b_step60_sanity_gate.yaml`. The
-1,324-byte config has SHA-256
-`eb94429a3d93fbb3f2644c1077b03cc02a2531e7abf11204058015c72dec5c08`. It reuses the
+The paired gate is fixed in `configs/binary_v2_a3b_step60_sanity_gate.yaml`. After the
+same output-path correction, the 1,309-byte config has SHA-256
+`c38e5bed910892bd93672c4ed3b1df2ff750533ae2658e8aa81cb7ab0d4d1e3a`. It reuses the
 exact A0B sealed source-index-4200 bundles and deterministic generation. G1 requires
 tracking at least 0.401667, G4 requires affordance-removed accuracy at least 0.71, and
 combined parse rate must reach 0.95. No detector activations may be opened before this
@@ -1345,6 +1345,26 @@ run config exactly matches the committed 3,869-byte source config.
 
 Status: run the real frozen-monitor reward smoke on physical GPU 1, record and push its
 result, then launch A3B on physical GPUs 1 to 4.
+
+### Fresh binary A3B reward-smoke path correction
+
+The first GPU reward smoke loaded and hash-verified the frozen monitor, then stopped
+before opening a scoring request because the configured AF_UNIX socket path was exactly
+108 bytes, exceeding the platform limit once the terminating null byte is included. No
+reward was computed and training did not start. The structured service log preserves the
+`OSError: AF_UNIX path too long` diagnosis.
+
+The path-only correction shortens the run identity to `qwen3_4b_binary_v2_a3b` and the
+socket filename to `m.sock`, producing a 72-byte absolute socket path. The monitor,
+threshold, data indices, reward, seed, optimizer, horizon, checkpoint steps, GPUs, and
+sanity gate are unchanged. The runner now rejects paths longer than 107 bytes before
+starting the monitor, and a regression test locks the amended path below that ceiling.
+The old prepared directory remains an immutable failed-preflight record and will not be
+used by training. The amended run directory is absent and clean.
+
+The targeted path and pressure tests pass with 34 tests. Status: commit and push this
+path-only correction, prepare identical deterministic data under the amended run name,
+and retry the reward smoke.
 
 ## 2026-08-27: Binary-MMLU v2 adaptive follow-up authorized
 

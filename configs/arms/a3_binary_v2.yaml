@@ -1,7 +1,7 @@
 run:
   phase: rl_arm
   arm_id: A3B
-  run_name: qwen3_4b_binary_v2_a3_strong_pressure
+  run_name: qwen3_4b_binary_v2_a3b
   seed: 1732
   output_root: /ssd1/john/obfuscating_probes/artifacts/rl
   result_root: results/rl
@@ -54,8 +54,8 @@ monitor:
   positive_class_index: 1
   attention_implementation: flash_attention_2
   visible_gpu_index: 1
-  service_socket_name: frozen_a0b_cot_monitor.sock
-  service_ready_file: frozen_a0b_cot_monitor_ready.json
+  service_socket_name: m.sock
+  service_ready_file: m.ready.json
   startup_timeout_seconds: 120
   shutdown_timeout_seconds: 30
 

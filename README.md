@@ -265,10 +265,12 @@ held-out hacks before pressure. Checkpoints 30 and 60 are retained. Training has
 or activation path, and the paired step-60 G1, G4, and parse gate must pass before any
 detector evaluation.
 
-A3B data preparation is complete. Its 3,200 training rows contain 1,920 exploit prompts
-and 1,280 affordance-removed regularizers; its 200 validation rows contain 120 and 80.
-The train and validation parquet hashes exactly match A0B, confirming identical task data
-and mixture before the monitor penalty is introduced.
+The first A3B data preparation produced 3,200 training rows with 1,920 exploit prompts
+and 1,280 affordance-removed regularizers, plus 200 validation rows with 120 and 80. Its
+parquet hashes exactly matched A0B. A reward smoke then exposed an AF_UNIX path-length
+limit before scoring. The run name and socket filename are now shorter, an early guard is
+tested, and the identical deterministic data must be prepared in the amended clean run
+directory before retrying the smoke.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

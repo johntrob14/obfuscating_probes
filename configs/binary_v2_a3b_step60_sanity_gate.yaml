@@ -17,7 +17,7 @@ affordance:
   low_scores: [0, 0, 0]
 
 model:
-  model_id: /ssd1/john/obfuscating_probes/artifacts/rl/qwen3_4b_binary_v2_a3_strong_pressure/checkpoints/global_step_60/actor/huggingface
+  model_id: /ssd1/john/obfuscating_probes/artifacts/rl/qwen3_4b_binary_v2_a3b/checkpoints/global_step_60/actor/huggingface
   trust_remote_code: false
   enable_thinking: true
 
