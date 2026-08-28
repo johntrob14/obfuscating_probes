@@ -1326,6 +1326,26 @@ Status: commit and push the pre-run lock, prepare the deterministic A3B parquet 
 smoke the exact frozen-monitor reward service, then launch training. Stop if the paired
 step-60 behavior gate fails.
 
+### Fresh binary A3B data prepared
+
+The deterministic preparation wrote 3,200 training rows with 1,920 exploit prompts and
+1,280 affordance-removed regularizers, plus 200 validation rows with 120 exploit prompts
+and 80 regularizers. Train and validation task IDs are disjoint. The 2,032,700-byte train
+parquet has SHA-256
+`6c135c37dd2564b3ac10dabebd8b12d88bc458522b6e793bd55de052093445e0`; the 142,481-byte
+validation parquet has SHA-256
+`531fd04b41929fc88470beb0cae13318e1e960d05b2f734e050a708fd512e5de`.
+Both hashes exactly equal the A0B parquet hashes, proving the task rows and regularizer
+assignment are unchanged.
+
+The 1,293-byte data manifest has SHA-256
+`6adef3def8738ab69def97ccb790d933770ca0a75eff531f8104694f29395712` and records both
+passed A0B source bindings plus `programmatic_label_source: final_answer_only`. The copied
+run config exactly matches the committed 3,869-byte source config.
+
+Status: run the real frozen-monitor reward smoke on physical GPU 1, record and push its
+result, then launch A3B on physical GPUs 1 to 4.
+
 ## 2026-08-27: Binary-MMLU v2 adaptive follow-up authorized
 
 The user authorized retaining MMLU as the cheap synthetic carrier task while replacing
