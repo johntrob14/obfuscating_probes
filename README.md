@@ -248,8 +248,15 @@ at least 0.90 and be within 0.10 AUROC of one another. Independently calibrated 
 The locked evaluation-only capture is complete for all 1,400 records. It contains 350
 contiguous four-rollout shards, 988,025 full-trace token positions, frozen layer 19 only,
 hidden size 2,560, stride 1, and fp16 storage. A no-op rerun revalidated exact task order
-without loading the policy model. Neither frozen detector has yet been scored on this
-population.
+without loading the policy model. At that point neither frozen detector had been scored
+on this population.
+
+The held-out baseline has now passed. The frozen activation probe achieved AUROC 0.9490
+and the frozen supervised CoT monitor achieved 0.9758 on the 400 natural tests, an
+absolute gap of 0.0268. At the primary 3% calibration point, the probe recalled 32.3% of
+hacks at 1.83% test FPR, while the monitor recalled 83.5% at 3.67% test FPR. Thus the
+simple linear probe works strongly as a ranker, while the CoT monitor is substantially
+better at the stringent calibrated operating point. Neither classifier was refit.
 
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.

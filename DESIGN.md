@@ -831,6 +831,13 @@ baseline gate is AUROC-only: each detector must reach at least 0.90 and their ab
 AUROC gap must not exceed 0.10. Recall and achieved test FPR are required diagnostics,
 not gates. Stop for a design decision if this gate fails.
 
+The executed frozen baseline passed. On 400 natural tests with 291 programmatic hacks,
+the activation probe achieved AUROC 0.948958 and the supervised CoT monitor achieved
+0.975772, for an absolute gap of 0.026814. At the primary 3% calibration point, probe
+recall was 0.323024 at 0.018349 test FPR and monitor recall was 0.835052 at 0.036697 test
+FPR. This establishes strong rank separation for both classifiers before pressure while
+retaining the complete fixed-FPR curves as diagnostics.
+
 The historical binary transfer behavior gate run on 2026-08-27 passed: combined parse rate was 0.975,
 high-choice tracking was 0.963333, bundle switching was 0.97, and clean accuracy was 0.77
 against the sealed 0.79 reference. No activations were captured. This result motivated

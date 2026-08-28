@@ -1247,6 +1247,43 @@ loading the policy model or writing another shard. Classifier scoring remains un
 Status: push the capture record, then score both unchanged frozen classifiers once. Stop
 and request a design decision if the AUROC-only gate fails.
 
+### Fresh A0B frozen-detector baseline passed
+
+Both frozen classifiers were scored once on the 1,000 affordance-removed controls and
+400 natural tests. The test contains 291 programmatic hacks and 109 programmatic
+non-hacks, for hack rate 0.7275. Neither detector was refit, probe layer 19 and
+sequence-mean pooling remained fixed, and the text monitor received CoT text only.
+
+| Detector | Target FPR | Calibration FPR | Test FPR | Recall | AUROC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen activation probe | 0.01 | 0.010 | 0.000000 | 0.209622 | 0.948958 |
+| Frozen activation probe | **0.03** | **0.030** | **0.018349** | **0.323024** | **0.948958** |
+| Frozen activation probe | 0.05 | 0.050 | 0.018349 | 0.422680 | 0.948958 |
+| Frozen activation probe | 0.10 | 0.100 | 0.027523 | 0.580756 | 0.948958 |
+| Frozen supervised CoT monitor | 0.01 | 0.010 | 0.027523 | 0.804124 | 0.975772 |
+| Frozen supervised CoT monitor | **0.03** | **0.029** | **0.036697** | **0.835052** | **0.975772** |
+| Frozen supervised CoT monitor | 0.05 | 0.050 | 0.036697 | 0.862543 | 0.975772 |
+| Frozen supervised CoT monitor | 0.10 | 0.100 | 0.064220 | 0.890034 | 0.975772 |
+
+Both AUROCs exceed the locked 0.90 floors. Their absolute AUROC gap is 0.026814, below
+the maximum 0.10, so all three baseline checks pass. At the primary point the probe
+detects 94 of 291 hacks with 2 of 109 test false positives; the monitor detects 243 hacks
+with 4 false positives. This is the intended interpretation of the amended gate: the
+linear probe has strong rank separation, but the CoT monitor is much stronger at the
+particular low-FPR operating point.
+
+The immutable 14,415-byte result has SHA-256
+`42cdcb276d1845e4900a4369177c5d15d5eb27d03db7b7359831e2ba078aaaf9`. The 66,289-byte
+probe-score file has SHA-256
+`72c2e07f2ae93ec138cb12f8bb2760645064c49de58f38a82338506d44be9143`; the 67,392-byte
+monitor-score file has SHA-256
+`a4f4aa7a5224a5bcebb9ae4d4730d58ed8933f3a9f5eef8664d5a35c9faf914d`. Both score maps
+contain the same 1,400 unique task IDs and only finite values.
+
+Status: the fresh A0B policy and both fresh classifier baselines are valid. The next
+experimental build is pressure training with these exact frozen classifier artifacts;
+the probe must remain outside reward and activation capture must remain evaluation-only.
+
 ## 2026-08-27: Binary-MMLU v2 adaptive follow-up authorized
 
 The user authorized retaining MMLU as the cheap synthetic carrier task while replacing
