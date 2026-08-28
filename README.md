@@ -237,5 +237,12 @@ the same 2,000 balanced fit and 500 balanced validation records, never received
 final-answer text, and used final answers only for programmatic labels. The distinct
 selected primary artifact is frozen. Held-out A0B evaluation remains unopened.
 
+The held-out evaluator is now locked before opening that test. It has only capture and
+score stages and cannot refit either classifier. It will capture frozen layer 19 for the
+existing 1,000 affordance-removed controls and 400 natural tests, then compare the frozen
+linear probe with the frozen ModernBERT-large CoT-only monitor. Both must have test AUROC
+at least 0.90 and be within 0.10 AUROC of one another. Independently calibrated 1%, 3%,
+5%, and 10% operating points remain mandatory diagnostics, with no recall gate.
+
 Generated rollouts, model artifacts, and result files are intentionally ignored by Git.
 Every run writes immutable JSON or JSONL artifacts and structured event logs locally.
