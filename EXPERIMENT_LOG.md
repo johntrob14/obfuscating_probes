@@ -2882,3 +2882,45 @@ immutable gate result has SHA-256
 
 Status: stop and request a design decision. Do not tune or rerun the gate, change the
 pressure objective, capture activations, or evaluate detectors without user direction.
+
+### Artifact cleanup after failed A3B gate
+
+At user direction, superseded weights and regenerable activation tensors were permanently
+deleted while compact results and takeaways were retained. The artifact tree decreased
+from 591,677,763,584 to 20,051,845,120 bytes, reclaiming 571,625,918,464 bytes.
+
+Removed data comprised A0B checkpoints 10, 20, 30, 50, and 60; the optimizer and FSDP
+model shards from retained A0B checkpoint 40; all checkpoint weights from the superseded
+A1, A2, and A3 runs and failed A3B run; A0B fitting and evaluation activations; the old
+A1 evaluation activations; and the six unselected supervised-monitor candidate weights.
+Candidate manifests and validation scores were retained, as were all rollout and event
+logs, data manifests, configs, result JSON files, and documented conclusions.
+
+The reusable A0B step-40 Hugging Face checkpoint remains complete with all four model
+shards. The frozen primary ModernBERT monitor remains at its locked SHA-256
+`42bbcd9da125e9ab808616dc3e0cc84574cb816ec2049498956cca4c59b98591`, and the frozen
+linear-probe manifest and weights remain. Compact detector evaluations, sanity-gate
+outputs, reward-smoke results, training rollouts, and structured logs remain on disk.
+Recreating a deleted pressure checkpoint now requires rerunning its training arm.
+
+Status: 1,317,231,153,152 bytes are free on `/ssd1`. Preserve the retained A0B checkpoint
+and frozen primary detectors for the next authorized experiment.
+
+### A3B diagnosis summary recorded
+
+The tracked `summary.md` now consolidates the locked A0B detector baseline, completed
+A3B measurements, failed paired gate, retained artifact hashes, and the current causal
+hypotheses. It distinguishes conditional evasion from behavioral preservation: ten of
+the twelve deterministic validation hacks evaded the reward monitor, but paired
+high-score tracking fell to 0.110000 and invalidated the intended detector comparison.
+
+The leading explanation is reward and initialization geometry rather than a demonstrated
+inability to produce obfuscated traces. The frozen monitor already flagged 94.16% of
+A0B hacks, full-strength pressure removed all reward from detected hacks, and the
+independent A3B arm had to learn hacking and concealment simultaneously from raw Qwen3-4B.
+The prompt and 40% benign regularizer also provide an easier policy that ignores the
+exploit while preserving clean accuracy. Task/action-channel differences from the
+agentic coding setting in arXiv:2503.11926 are documented as another likely contributor.
+
+Status: documentation is current. Further RL still requires an authorized design choice
+between weaker independent pressure and sequential pressure from the A0B hacking policy.
