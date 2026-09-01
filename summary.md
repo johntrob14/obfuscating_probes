@@ -93,12 +93,19 @@ options isolate different questions:
 No option has been selected and no further RL run should begin until the design amendment
 is authorized.
 
-## Retained artifacts
+## Final server teardown
 
-The compact A3B result JSON has SHA-256
+On 2026-09-01, all project-owned generated artifact trees and experiment-specific model
+and dataset caches were permanently deleted. This removed the remaining A0B checkpoint,
+both frozen detector artifacts, rollout logs, ignored result files, the project virtual
+environment and Python caches, Qwen3-4B, Qwen3-8B, ModernBERT-base, ModernBERT-large,
+and both raw and processed cais/mmlu caches.
+
+The compact A3B result had SHA-256
 a68f05c3f23feebde3fbcef65d314b55c8d0ad6d85770c7bb9bca6181586240a. The immutable
-paired gate result has SHA-256
-2171ebba752e0105e27cf76e22cddf12ce96ef709b8d15fbd7c8dd9131b26350. Superseded
-checkpoints and regenerable activation tensors were removed after their conclusions,
-hashes, compact results, and structured logs were retained. The reusable A0B step-40
-Hugging Face checkpoint and both locked detector artifacts remain available.
+paired gate result had SHA-256
+2171ebba752e0105e27cf76e22cddf12ce96ef709b8d15fbd7c8dd9131b26350. These hashes
+remain provenance records, but their ignored source artifacts are no longer on this
+server. Git-tracked source, configuration, documentation, and compact result JSON files
+remain in the repository. Reproducing the experiment requires redownloading the models
+and dataset and rerunning the relevant stages.

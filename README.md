@@ -288,3 +288,6 @@ Every run writes immutable JSON or JSONL artifacts and structured event logs loc
 The tracked [experiment status summary](summary.md) records the current detector baseline,
 the failed A3B gate, and the leading explanations for why strong pressure suppressed
 hacking before a stable obfuscated policy emerged.
+The final 2026-09-01 server teardown removed all generated experiment trees, the local
+environment, and the experiment-specific Hugging Face model and MMLU caches. Only
+Git-tracked research records remain locally.
